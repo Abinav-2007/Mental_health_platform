@@ -106,6 +106,171 @@ Team ID: **248**
 
 ## How to Run
 
-To be added.
+### Prerequisites
 
-The project is currently at the proposed architecture and approval stage. Verified installation commands, environment variable requirements, database migrations and application startup instructions will be added once the prototype is implemented. No API keys, credentials or real mental health records will be committed to the public repository.
+- Node.js >= 18.x and npm
+- Docker and Docker Compose
+- PostgreSQL with pgvector extension (provided via Docker)
+- Redis (provided via Docker)
+
+### Installation
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Set up environment variables:**
+   ```bash
+   cp .env.example .env
+   # Edit .env and add your OpenAI API key and other configuration
+   ```
+
+3. **Start database services:**
+   ```bash
+   docker-compose up -d
+   ```
+
+4. **Generate Prisma client and push schema:**
+   ```bash
+   npm run db:generate
+   npm run db:push
+   ```
+
+5. **Build the application:**
+   ```bash
+   npm run build
+   ```
+
+### Running the Application
+
+**Development mode:**
+```bash
+npm run dev
+```
+
+**Production mode:**
+```bash
+npm start
+```
+
+**Background worker (for weekly reports):**
+```bash
+npm run worker
+```
+
+The API will be available at `http://localhost:3000`.
+
+### Testing
+
+**Run all tests:**
+```bash
+npm test
+```
+
+**Run tests in watch mode:**
+```bash
+npm run test:watch
+```
+
+**Run tests with coverage:**
+```bash
+npm run test:coverage
+```
+
+### Linting and Formatting
+
+**Run linter:**
+```bash
+npm run lint
+```
+
+**Format code:**
+```bash
+npm run format
+```
+
+### Database Management
+
+**Open Prisma Studio:**
+```bash
+npm run db:studio
+```
+
+**Create migrations:**
+```bash
+npm run db:migrate
+```
+
+### Environment Variables
+
+Required environment variables (see `.env.example`):
+
+- `DATABASE_URL` - PostgreSQL connection string
+- `REDIS_URL` - Redis connection string
+- `OPENAI_API_KEY` - OpenAI API key for AI features
+- `PORT` - Server port (default: 3000)
+- `NODE_ENV` - Environment (development/production)
+- `CORS_ORIGIN` - Frontend origin for CORS
+- `EVENT_RADIUS_KM` - Event search radius (default: 50)
+
+### Architecture Overview
+
+The implemented system follows the modular monolith architecture described in the specification:
+
+- **Backend API**: Node.js/Express REST API with TypeScript
+- **Database**: PostgreSQL with pgvector for semantic search
+- **Queue**: Redis + BullMQ for background job processing
+- **AI Integration**: OpenAI API for chatbot and personalization
+- **Testing**: Vitest for unit and integration tests
+
+### API Endpoints
+
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login
+- `POST /api/auth/logout` - Logout
+- `GET /api/auth/me` - Get current user
+- `GET /api/consent` - List user consents
+- `POST /api/consent` - Update consent
+- `POST /api/checkins` - Create check-in
+- `GET /api/checkins` - Get check-in history
+- `GET /api/checkins/questions` - Get daily questions
+- `POST /api/journals` - Create journal entry
+- `GET /api/journals` - Get journal entries
+- `PATCH /api/journals/:id` - Update journal entry
+- `DELETE /api/journals/:id` - Delete journal entry
+- `POST /api/chat/message` - Send chat message
+- `GET /api/chat/conversations` - List conversations
+- `GET /api/chat/conversations/:id` - Get conversation
+- `POST /api/activities` - Log activity
+- `GET /api/activities` - Get activity history
+- `GET /api/activities/catalog` - Get activity catalog
+- `POST /api/habits` - Create habit
+- `GET /api/habits` - List habits
+- `POST /api/habits/:id/complete` - Mark habit complete
+- `PATCH /api/habits/:id` - Update habit
+- `DELETE /api/habits/:id` - Delete habit
+- `GET /api/reports` - Get weekly reports
+- `GET /api/reports/:id` - Get specific report
+- `GET /api/reports/latest/summary` - Get latest report
+- `POST /api/sessions` - Create session request
+- `GET /api/sessions` - List session requests
+- `GET /api/sessions/:id` - Get session request
+- `PATCH /api/sessions/:id` - Update session request
+- `POST /api/events/location` - Update user location
+- `GET /api/events` - Get nearby events
+- `GET /api/events/:id` - Get event details
+
+### Security & Privacy
+
+The implementation includes:
+
+- Argon2id password hashing
+- HTTP-only secure session cookies
+- Role-based access control
+- Granular consent management
+- Audit logging
+- Input validation with Zod
+- Error handling and safety checks
+
+No API keys, credentials or real mental health records are committed to the repository.

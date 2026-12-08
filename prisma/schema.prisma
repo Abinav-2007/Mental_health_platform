@@ -1,0 +1,242 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum Role {
+  USER
+  PROFESSIONAL
+  ADMIN
+}
+
+enum ConsentType {
+  CHATBOT_CONTEXT
+  JOURNAL_CONTEXT
+  CHECKIN_CONTEXT
+  ACTIVITY_CONTEXT
+  PROFESSIONAL_SHARING
+  LOCATION_ACCESS
+}
+
+enum ActivityType {
+  CBT_GAME
+  BREATHING
+  SOUND
+  GUIDED_DISCOVERY
+  INTROSPECTIVE
+}
+
+enum SessionRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  COMPLETED
+}
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  passwordHash    String
+  role            Role      @default(USER)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  lastActiveAt    DateTime?
+  locationLat     Float?
+  locationLng     Float?
+  locationManual  Boolean   @default(false)
+
+  consents        Consent[]
+  checkIns        CheckIn[]
+  journals        Journal[]
+  conversations   Conversation[]
+  activities      ActivityLog[]
+  habits          Habit[]
+  reports         WeeklyReport[]
+  sessionRequests SessionRequest[]
+  auditLogs       AuditLog[]
+
+  @@index([email])
+}
+
+model Consent {
+  id        String      @id @default(uuid())
+  userId    String
+  type      ConsentType
+  granted   Boolean     @default(false)
+  grantedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@index([userId, type, granted])
+}
+
+model CheckIn {
+  id        String   @id @default(uuid())
+  userId    String
+  date      DateTime @default(now())
+  
+  // 8 standard questions (1-10 scale)
+  mood         Int?
+  energy       Int?
+  stress       Int?
+  anxiety      Int?
+  motivation   Int?
+  sleepQuality Int?
+  socialConnection Int?
+  physicalHealth Int?
+  
+  // 5 personalized questions and answers
+  personalizedQuestions Json?
+  personalizedAnswers   Json?
+  
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, date])
+}
+
+model Journal {
+  id             String    @id @default(uuid())
+  userId         String
+  title          String?
+  content        String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  synced         Boolean   @default(false)
+  allowAIContext Boolean   @default(true)
+  embedding      Unsupported("vector(768)")?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  userId    String
+  messages  Json[]
+  summary   String?
+  embedding Unsupported("vector(768)")?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ActivityLog {
+  id          String       @id @default(uuid())
+  userId      String
+  type        ActivityType
+  name        String
+  durationMin Int?
+  metadata    Json?
+  completedAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, completedAt])
+}
+
+model Habit {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  frequency   String
+  streakDays  Int      @default(0)
+  lastDoneAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WeeklyReport {
+  id               String   @id @default(uuid())
+  userId           String
+  weekStart        DateTime
+  weekEnd          DateTime
+  moodAvg          Float?
+  energyAvg        Float?
+  stressAvg        Float?
+  anxietyAvg       Float?
+  motivationAvg    Float?
+  activitiesCount  Int      @default(0)
+  journalCount     Int      @default(0)
+  checkInCount     Int      @default(0)
+  reflectionPrompt String?
+  insights         Json?
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekStart])
+  @@index([userId, weekStart])
+}
+
+model SessionRequest {
+  id              String               @id @default(uuid())
+  userId          String
+  professionalId  String?
+  status          SessionRequestStatus @default(PENDING)
+  notes           String?
+  professionalRemarks String?
+  sharedReportIds Json?
+  requestedAt     DateTime             @default(now())
+  respondedAt     DateTime?
+  completedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([professionalId, status])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  category    String
+  startDate   DateTime
+  endDate     DateTime?
+  locationLat Float
+  locationLng Float
+  address     String?
+  url         String?
+  source      String
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startDate])
+  @@index([locationLat, locationLng])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  resource  String?
+  metadata  Json?
+  timestamp DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, timestamp])
+  @@index([action, timestamp])
+}
