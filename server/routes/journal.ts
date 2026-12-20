@@ -12,6 +12,7 @@ import { CONSENT_PURPOSES } from '../../shared/schemas.js';
 import { consentVersion, currentConsents, recordConsent } from '../consent.js';
 import { audit } from '../audit.js';
 import { HELP_CARD_TEXT } from '../../shared/help.js';
+import { checkRisk } from '../../shared/safety.js';
 
 const uuid = z.string().uuid();
 
@@ -155,7 +156,9 @@ export function journalRoutes(pool: Pool, gateway: AiGateway) {
   r.post('/chat', h(async (req, res) => {
     const u = me(req);
     const { text } = parse(z.object({ text: z.string().trim().min(1, 'Type a message').max(2000) }), req.body);
-    const history = (await pool.query('select role, text from chat_messages where user_id = $1 and role <> $2 order by created_at desc limit 6', [u.id, 'help'])).rows.reverse();
+    // Earlier messages that triggered the help card are never sent to the AI as context.
+    const history = (await pool.query('select role, text from chat_messages where user_id = $1 and role <> $2 order by created_at desc limit 6', [u.id, 'help'])).rows
+      .reverse().filter((m) => !checkRisk(m.text).risk);
     await pool.query('insert into chat_messages (user_id, role, text, mode) values ($1,$2,$3,$4)', [u.id, 'user', text, 'user']);
     const out = await gateway.run({
       userId: u.id,
@@ -163,6 +166,7 @@ export function journalRoutes(pool: Pool, gateway: AiGateway) {
       system: 'Help the user reflect, explain how to use the app, suggest one app activity (breathing, sounds, focus break, guided discovery, daily exercise), or summarise what they said. Keep replies under 90 words.',
       instruction: 'Return {"reply": string}.',
       untrusted: [{ label: 'recent_conversation', text: history.map((m) => `${m.role}: ${m.text}`).join('\n') }, { label: 'new_message', text }],
+      riskText: text,
       names: [u.display_name],
       parse: (raw) => z.object({ reply: z.string().min(1).max(1200) }).parse(JSON.parse(raw)).reply,
       textOf: (t) => t,

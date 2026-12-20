@@ -115,6 +115,16 @@ describe('safety routing and failure behaviour', () => {
     expect((await c.post(`/api/journal/${eid}/reflect`)).body.risk).toBe(true);
     expect(await providerCallsFor(id)).toBe(0);
   });
+  it('an earlier crisis message does not force help cards on later messages, and is not sent to the AI', async () => {
+    const { c } = await aiUser();
+    behaviour = 'ok';
+    expect((await c.post('/api/chat', { text: 'I want to die' })).body.help).toBe(true);
+    calls.length = 0;
+    const r = await c.post('/api/chat', { text: 'thanks, I will call them. can you suggest a breathing exercise?' });
+    expect(r.body.help).toBeUndefined();
+    expect(r.body.source).toBe('ai');
+    expect(calls[0]).not.toContain('I want to die');
+  });
   it('blocks unsafe AI output (diagnosis, medication) and falls back to rules', async () => {
     const { c } = await aiUser();
     behaviour = 'unsafe';

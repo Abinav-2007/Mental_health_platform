@@ -74,6 +74,8 @@ describe('brute-force protection', () => {
     for (let i = 0; i < 3; i++) expect((await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user.email, password: 'bad' })).status).toBe(401);
     const blocked = await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user.email, password: DEMO_ACCOUNTS.user.password });
     expect(blocked.status).toBe(429);
+    // Other accounts on the same IP are unaffected.
+    expect((await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user2.email, password: DEMO_ACCOUNTS.user2.password })).status).toBe(200);
     await p.end();
   });
 });

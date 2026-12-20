@@ -30,8 +30,15 @@ export const REGISTRY: Record<string, string> = { psychiatrist: 'NMC / State Med
 
 export function authRoutes(pool: Pool, gateway: AiGateway, opts: { loginLimit: number }) {
   const r = Router();
-  // Brute-force protection: only failed attempts count, so many people sharing one laptop can still sign in.
-  const limiter = rateLimit({ windowMs: 15 * 60_000, limit: opts.loginLimit, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many failed attempts. Please wait 15 minutes and try again.' } });
+  // Brute-force protection per account: only failed attempts count, keyed by email, so several people sharing
+  // one laptop (one IP) can still sign in. A looser per-IP ceiling limits spraying across many accounts.
+  const message = { error: 'Too many failed attempts. Please wait 15 minutes and try again.' };
+  const perAccount = rateLimit({
+    windowMs: 15 * 60_000, limit: opts.loginLimit, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false, message,
+    keyGenerator: (req) => `acct:${String(req.body?.email ?? '').trim().toLowerCase()}`,
+  });
+  const perIp = rateLimit({ windowMs: 15 * 60_000, limit: opts.loginLimit * 25, skipSuccessfulRequests: true, standardHeaders: false, legacyHeaders: false, message });
+  const limiter = [perIp, perAccount];
 
   r.post('/register', limiter, h(async (req, res) => {
     const b = parse(registerSchema, req.body);
