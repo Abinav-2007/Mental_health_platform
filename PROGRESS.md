@@ -24,7 +24,7 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 | Backup and restore drill | `scripts/backup.sh`, delete a row, `scripts/restore.sh <file> --yes` | Row restored (count 1 → 0 → 1) |
 | Destructive reset (separate from startup) | `scripts/reset-demo.sh --yes` | Refuses without `--yes`; with it, re-seeds 55 users and removes added data |
 | Load check (50 concurrent synthetic users, Docker) | `npm run load:check` | 0 errors. p95: push 306 ms, dashboard 359 ms. Logins p95 ≈ 17 s during the simultaneous 50-login burst (pure-JS bcrypt cost 12 on one core), and requests queued behind that burst (pull p95 ≈ 5 s in the recorded run; 0.46 s in an earlier run). Raw: `docs/load-check-result.json` |
-| GitHub Actions CI (`.github/workflows/ci.yml`: typecheck, build, unit+integration, e2e) | push to branch | Passed on `1e01d9c`; failed on `c104e5e` (offline e2e, defects 11–12 below, now fixed); the final commit's run is listed in the Actions tab |
+| GitHub Actions CI (`.github/workflows/ci.yml`: typecheck, build, unit+integration, e2e) | push to branch | Passed on `1e01d9c`; failed on `c104e5e` (offline e2e: defects 11–12 below); **passed on `6c3385d`**, the commit with the fixes |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities in shipped dependencies (4 moderate in build-time tooling only) |
 
 ## Defects found by testing and fixed
