@@ -30,7 +30,8 @@ export const REGISTRY: Record<string, string> = { psychiatrist: 'NMC / State Med
 
 export function authRoutes(pool: Pool, gateway: AiGateway, opts: { loginLimit: number }) {
   const r = Router();
-  const limiter = rateLimit({ windowMs: 15 * 60_000, limit: opts.loginLimit, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many attempts. Please wait 15 minutes and try again.' } });
+  // Brute-force protection: only failed attempts count, so many people sharing one laptop can still sign in.
+  const limiter = rateLimit({ windowMs: 15 * 60_000, limit: opts.loginLimit, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many failed attempts. Please wait 15 minutes and try again.' } });
 
   r.post('/register', limiter, h(async (req, res) => {
     const b = parse(registerSchema, req.body);

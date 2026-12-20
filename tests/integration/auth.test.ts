@@ -61,3 +61,19 @@ describe('role boundaries', () => {
     for (const p of ['/api/sync/pull', '/api/chat', '/api/reflections', '/api/profile', '/api/share-packs', '/api/pro/share-packs', '/api/account/export.json']) expect((await c.get(p)).status).toBe(403);
   });
 });
+
+describe('brute-force protection', () => {
+  it('blocks after repeated failed logins but not successful ones', async () => {
+    const { app: a, pool: p } = (await import('./helpers.js')).makeApp();
+    const { createApp } = await import('../../server/app.js');
+    const { loadConfig } = await import('../../server/config.js');
+    const strict = createApp(p, loadConfig({ DATABASE_URL: 'x', SESSION_SECRET: 'integration-test-secret-integration-test' } as NodeJS.ProcessEnv), { provider: null, loginLimit: 3 }).app;
+    void a;
+    const c = client(strict);
+    for (let i = 0; i < 5; i++) await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user.email, password: DEMO_ACCOUNTS.user.password });
+    for (let i = 0; i < 3; i++) expect((await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user.email, password: 'bad' })).status).toBe(401);
+    const blocked = await c.post('/api/auth/login', { email: DEMO_ACCOUNTS.user.email, password: DEMO_ACCOUNTS.user.password });
+    expect(blocked.status).toBe(429);
+    await p.end();
+  });
+});

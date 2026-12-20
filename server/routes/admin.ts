@@ -200,7 +200,7 @@ export function adminRoutes(pool: Pool) {
     const u = me(req);
     const id = parse(uuid, req.params.id);
     const b = parse(z.object({ status: z.enum(['open', 'in_progress', 'resolved']), resolution_note: z.string().trim().max(1000).default('') }), req.body);
-    if (b.status === 'resolved' && !b.resolution_note) throw new HttpError(400, 'Describe how the request was resolved.', { resolution_note: ['Required to resolve'] });
+    if (b.status === 'resolved' && !b.resolution_note) throw new HttpError(400, 'Describe how the request was resolved.', { resolution_note: ['Describe how the request was resolved.'] });
     const { rowCount } = await pool.query(
       `update data_requests set status = $2, resolution_note = $3, resolved_at = case when $2 = 'resolved' then now() else null end where id = $1`,
       [id, b.status, b.resolution_note || null]);

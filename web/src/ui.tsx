@@ -1,11 +1,15 @@
 import { useEffect, useId, useRef, type ReactNode, type InputHTMLAttributes, type TextareaHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { HELP_LINES } from '../../shared/help';
 
+let navigated = false;
+
 export function Page({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     document.title = `${title} · Mindful (DEMO)`;
-    h.current?.focus({ preventScroll: true });
+    // Move focus to the new heading on in-app navigation, but not on first load, so the skip link stays first.
+    if (navigated) h.current?.focus({ preventScroll: true });
+    navigated = true;
   }, [title]);
   return (
     <section className="page" aria-labelledby="page-title">

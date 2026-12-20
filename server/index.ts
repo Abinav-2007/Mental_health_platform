@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
 import { createPool } from './db/pool.js';
@@ -20,6 +21,11 @@ for (let i = 0; ; i++) {
 const applied = await migrate(pool);
 if (applied.length) console.log(`migrations applied: ${applied.join(', ')}`);
 if (process.env.SEED_ON_START !== 'false') await seedBase(pool, { log: console.log });
+
+if (!cfg.sessionSecret) {
+  await pool.query(`insert into app_secrets (name, value) values ('session', $1) on conflict (name) do nothing`, [randomBytes(48).toString('base64')]);
+  cfg.sessionSecret = (await pool.query(`select value from app_secrets where name = 'session'`)).rows[0].value;
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webDir = process.env.WEB_DIR ?? path.resolve(here, '../../web');
