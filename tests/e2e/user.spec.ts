@@ -1,0 +1,199 @@
+import { expect, test } from '@playwright/test';
+import { ACCOUNTS, register, signIn } from './helpers';
+
+test.describe('user journey', () => {
+  test('check-in, journal, reflection with correction, About me, dashboard', async ({ page }) => {
+    await register(page, 'Journey Tester');
+    // Validation: core questions required.
+    await page.getByRole('button', { name: 'Save check-in' }).click();
+    await expect(page.getByText('Please answer the five core questions')).toBeVisible();
+    for (const [dim, v] of [['Mood', 2], ['Energy', 3], ['Stress', 4], ['Anxiety', 4], ['Motivation', 2]] as const) {
+      await page.getByRole('group', { name: dim }).getByLabel(new RegExp(`^${v} of 5`)).check();
+    }
+    await page.getByRole('button', { name: 'Add more (optional)' }).click();
+    await page.getByRole('group', { name: /Sleep quality/ }).getByLabel(/^3 of 5/).check();
+    await page.getByRole('button', { name: 'Save check-in' }).click();
+    await expect(page.getByText('Check-in saved.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Synced' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Journal', exact: true }).click();
+    await expect(page.getByText('No entries yet.')).toBeVisible();
+    await page.getByRole('link', { name: 'Write your first entry' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Write something first.')).toBeVisible();
+    await page.getByLabel('Title (optional)').fill('Exam week');
+    await page.getByLabel("What's on your mind?").fill('I feel anxious and worried about my exams. Could not sleep well.');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Saved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Reflect on this' }).click();
+    await expect(page.getByRole('heading', { name: 'Gathering your thoughts' })).toBeVisible();
+    await expect(page.getByText(/Possibly/)).toBeVisible();
+    await page.getByRole('button', { name: 'Correct it' }).click();
+    await page.getByLabel('How did you actually feel?').fill('overwhelmed');
+    await page.getByRole('button', { name: 'Save', exact: true }).last().click();
+    await expect(page.getByText('You said:')).toBeVisible();
+
+    await page.goto('/me/about');
+    await expect(page.getByText('Sometimes feels overwhelmed')).toBeVisible();
+    await expect(page.getByRole('list').getByText('Exams or studies weigh on you')).toBeVisible();
+    await page.getByRole('button', { name: 'Remove Exams or studies weigh on you' }).click();
+    await expect(page.getByText('It will not be inferred again')).toBeVisible();
+
+    await page.goto('/me/dashboard');
+    await expect(page.getByRole('heading', { name: /Your week/ })).toBeVisible();
+    await expect(page.getByText(/There's no earlier week to compare with yet/)).toBeVisible();
+    await expect(page.getByText(/6 days have no check-in/)).toBeVisible();
+  });
+
+  test('seeded demo user sees an honest worsening-week report', async ({ page }) => {
+    await signIn(page, ACCOUNTS.user);
+    await page.goto('/me/dashboard');
+    await expect(page.getByText(/This week looked harder than last/)).toBeVisible();
+    await expect(page.getByText(/2 days have no check-in/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Who you can talk to' })).toBeVisible();
+    await page.getByText('Show as a table').click();
+    await expect(page.getByRole('table').nth(1)).toBeVisible();
+  });
+
+  test('chat: rules reply, crisis routed to help card, clear history', async ({ page }) => {
+    await register(page);
+    await page.getByRole('link', { name: 'Chat' }).click();
+    await expect(page.getByText('AI, not a person. Not monitored.')).toBeVisible();
+    await page.getByLabel('Message').fill('I feel so lonely tonight');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.getByText(/might be feeling lonely/)).toBeVisible();
+    await page.getByLabel('Message').fill("I can't do this anymore");
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('link', { name: 'Call 14416' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Call 112' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Clear history' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).click();
+    await expect(page.getByText("Say hello, or tell me what's on your mind.")).toBeVisible();
+  });
+
+  test('consent centre: AI disclosure before first AI use, sharing toggle, history', async ({ page }) => {
+    await register(page);
+    await page.goto('/me/consent');
+    await page.getByRole('switch', { name: 'Chat with AI' }).click();
+    await expect(page.getByRole('dialog', { name: 'Before you use AI' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByText(/Gemini service, which may use them/)).toBeVisible();
+    await page.getByRole('button', { name: 'I understand, turn it on' }).click();
+    await expect(page.getByRole('switch', { name: 'Chat with AI' })).toBeChecked();
+    await page.getByRole('switch', { name: 'Sharing with professionals' }).check();
+    await expect(page.getByRole('switch', { name: 'Sharing with professionals' })).toBeChecked();
+    await page.getByRole('button', { name: 'Turn all AI off' }).click();
+    await expect(page.getByRole('switch', { name: 'Chat with AI' })).not.toBeChecked();
+    await expect(page.getByText(/Ledger version 6/)).toBeVisible();
+  });
+
+  test('sessions: book, share pack, revoke; professional sees and loses access', async ({ page, browser }) => {
+    await register(page, 'Booker');
+    await page.goto('/me/consent');
+    await page.getByRole('switch', { name: 'Sharing with professionals' }).check();
+    await expect(page.getByRole('switch', { name: 'Sharing with professionals' })).toBeChecked();
+    await page.goto('/');
+    for (const dim of ['Mood', 'Energy', 'Stress', 'Anxiety', 'Motivation']) await page.getByRole('group', { name: dim }).getByLabel(/^3 of 5/).check();
+    await page.getByRole('button', { name: 'Save check-in' }).click();
+    await expect(page.getByText('Check-in saved.')).toBeVisible();
+    await page.goto('/me/sessions');
+    const meera = page.getByRole('listitem').filter({ hasText: 'Dr. Meera Iyer (DEMO)' }).filter({ hasText: 'Verified by admin' });
+    await meera.getByText(/open slot/).click();
+    await meera.getByRole('button', { name: /^Request/ }).first().click();
+    await expect(page.getByText('Session requested.')).toBeVisible();
+    await page.getByRole('button', { name: 'Create share pack' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Create share pack' }).click();
+    await expect(page.getByText('Share pack created.')).toBeVisible();
+
+    const proCtx = await browser.newContext();
+    const pro = await proCtx.newPage();
+    await signIn(pro, ACCOUNTS.pro);
+    await pro.getByRole('tab', { name: 'Share packs' }).click();
+    const row = pro.getByRole('listitem').filter({ hasText: 'Booker' });
+    await row.getByRole('button', { name: 'Open (read-only)' }).click();
+    await expect(pro.getByRole('dialog').getByRole('heading', { name: 'Check-ins' })).toBeVisible();
+    await pro.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+    await page.reload();
+    await expect(page.getByText(/Viewed 1 time/)).toBeVisible();
+    await page.getByRole('button', { name: 'Revoke' }).click();
+    await expect(page.getByText('Revoked.')).toBeVisible();
+
+    await pro.reload();
+    await pro.getByRole('tab', { name: 'Share packs' }).click();
+    await expect(pro.getByText(/Booker · .* revoked by client/)).toBeVisible();
+    await proCtx.close();
+  });
+
+  test('events: city filter on device, empty state, no location sent', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    await register(page);
+    await page.goto('/events');
+    await expect(page.getByText('Choose a city to see events.')).toBeVisible();
+    await page.getByLabel('City').selectOption('Chennai');
+    await expect(page.getByText(/Verified/).first()).toBeVisible();
+    await page.getByLabel('City').selectOption('Delhi');
+    await expect(page.getByRole('heading', { name: 'Nothing nearby right now' })).toBeVisible();
+    await expect(page.getByText(/Tele-MANAS/).first()).toBeVisible();
+    expect(requests.filter((u) => u.includes('/api/') && /lat|lng|city/i.test(u))).toEqual([]);
+  });
+
+  test('activities: thought record, focus game, sounds page, breathing controls', async ({ page }) => {
+    await register(page);
+    await page.goto('/activities/thought-record');
+    await page.getByRole('button', { name: 'Save worksheet' }).click();
+    await expect(page.getByText('Describe the situation.')).toBeVisible();
+    await page.getByLabel('1. Situation: what happened?').fill('Presentation at work');
+    await page.getByLabel('2. Thought: what went through your mind?').fill('Everyone will think I am bad at this');
+    await page.getByLabel('5. An alternative, balanced view').fill('I prepared well; one slip is normal');
+    await page.getByRole('button', { name: 'Save worksheet' }).click();
+    await expect(page.getByText(/Presentation at work/)).toBeVisible();
+    await page.goto('/activities/focus');
+    await page.getByRole('button', { name: 'Card 1, face down' }).click();
+    await expect(page.getByRole('button', { name: /^Card 1: / })).toBeVisible();
+    await page.goto('/activities/sounds');
+    await expect(page.getByText(/Licence: CC0 1.0 \(generated\)/).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Play White noise' }).click();
+    await page.getByRole('button', { name: 'Stop White noise' }).click();
+    await page.goto('/activities/breathing');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.getByText(/Breathe in · \d/)).toBeVisible();
+    await page.getByRole('button', { name: 'Stop' }).click();
+    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  });
+
+  test('habits and daily exercise', async ({ page }) => {
+    await register(page);
+    for (const h of ['Walk', 'Read', 'Water']) { await page.getByLabel('New habit').fill(h); await page.getByRole('button', { name: 'Add habit' }).click(); await expect(page.getByRole('checkbox', { name: h })).toBeVisible(); }
+    await expect(page.getByLabel('New habit')).toHaveCount(0);
+    await page.getByRole('checkbox', { name: 'Walk' }).check();
+    await expect(page.getByRole('checkbox', { name: 'Walk' })).toBeChecked();
+    await page.getByRole('button', { name: 'Mark as done' }).click();
+    await expect(page.getByText('Done today')).toBeVisible();
+  });
+
+  test('settings: goals, data request, exports, delete account', async ({ page }) => {
+    const acct = await register(page);
+    await page.goto('/me/settings');
+    await page.getByLabel('sleep').check();
+    await page.getByRole('button', { name: 'Save goals' }).click();
+    await expect(page.getByText('Goals saved.')).toBeVisible();
+    await page.getByLabel('Details (the admin team will read this note)').fill('Please check my data');
+    await page.getByRole('button', { name: 'Send request' }).click();
+    await expect(page.getByText('Request sent to the admin team.')).toBeVisible();
+    const json = await page.request.get('/api/account/export.json');
+    expect(json.ok()).toBeTruthy();
+    const pdf = await page.request.get('/api/account/export.pdf');
+    expect(pdf.headers()['content-type']).toBe('application/pdf');
+    await page.getByRole('button', { name: 'Delete my account' }).click();
+    await page.getByRole('dialog').getByLabel('Your password').fill(acct.password);
+    await page.getByRole('dialog').getByLabel('Type DELETE to confirm').fill('DELETE');
+    await page.getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(page.getByText(/Account deleted/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Email').fill(acct.email);
+    await page.getByLabel('Password').fill(acct.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
+  });
+});
