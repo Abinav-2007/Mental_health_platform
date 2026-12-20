@@ -92,7 +92,7 @@ npm test
 npm run test:e2e
 ```
 
-Other checks: `npm run typecheck`, `npm run load:check` (50 concurrent synthetic users against `BASE_URL`, default `http://localhost:3000`).
+Other checks: `npm run typecheck`, `npm run load:check` (50 concurrent synthetic users against `BASE_URL`, default `http://localhost:3000`), and `npx tsx scripts/walkthrough-smoke.ts` (drives the core walkthrough in a real browser against a running demo).
 
 ## Layout
 
