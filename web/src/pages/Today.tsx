@@ -116,6 +116,7 @@ export function HabitWidget() {
   const ticks = useLocal(async (s) => (await s.all('habit_tick')).filter((t) => t.data.day === today && t.data.done));
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
+  const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
   if (!habits) return <Loading />;
   const add = async (e: FormEvent) => {
     e.preventDefault();
@@ -129,11 +130,11 @@ export function HabitWidget() {
       {!habits.length && <p className="muted">No habits yet. Add up to three small things you'd like to do most days.</p>}
       <ul className="habits">
         {habits.map((h) => {
-          const done = !!ticks?.some((t) => t.data.habit_id === h.id);
+          const done = optimistic[h.id] ?? !!ticks?.some((t) => t.data.habit_id === h.id);
           return (
             <li key={h.id}>
               <label className="check">
-                <input type="checkbox" checked={done} onChange={() => void sync!.write('habit_tick', habitTickId(me!.user.id, h.id, today), { habit_id: h.id, day: today, done: !done })} />
+                <input type="checkbox" checked={done} onChange={() => { setOptimistic({ ...optimistic, [h.id]: !done }); void sync!.write('habit_tick', habitTickId(me!.user.id, h.id, today), { habit_id: h.id, day: today, done: !done }); }} />
                 {h.data.name}
               </label>
               <button className="link small" onClick={() => void sync!.write('habit', h.id, { ...h.data, archived: true })} aria-label={`Archive habit ${h.data.name}`}>Archive</button>

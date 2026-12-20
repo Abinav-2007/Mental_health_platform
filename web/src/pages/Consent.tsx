@@ -17,11 +17,12 @@ export function ConsentPage() {
   useEffect(() => { if (st?.online) void load(); }, [st?.online]);
   const set = async (purpose: string, granted: boolean) => {
     setErr('');
+    setD((x: any) => x && { ...x, current: { ...x.current, [purpose]: granted } }); // optimistic; reloaded below
     try {
       await api('/consents', { method: 'POST', body: { purpose, granted } });
       await load(); await refresh();
       setMsg(`${PURPOSE_LABELS[purpose as Purpose]?.title ?? 'AI disclosure'} ${granted ? 'turned on' : 'turned off'}. This applies immediately, including to anything already in progress.`);
-    } catch (e) { setErr((e as ApiError).message); }
+    } catch (e) { setErr((e as ApiError).message); await load(); }
   };
   const toggle = (p: Purpose, on: boolean) => {
     const isAi = p !== 'P4_sharing';

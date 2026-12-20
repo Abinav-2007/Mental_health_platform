@@ -25,6 +25,7 @@ interface Ctx {
 const SessionCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useSession = () => useContext(SessionCtx);
 const CACHE = 'mh.user';
+const LOGOUT_PENDING = 'mh.logoutPending';
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Ctx['status']>('loading');
@@ -46,6 +47,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const load = useCallback(async () => {
+    // A sign-out made while offline must reach the server before the old session cookie can be reused.
+    if (localStorage.getItem(LOGOUT_PENDING)) {
+      try { await api('/auth/logout', { method: 'POST' }); localStorage.removeItem(LOGOUT_PENDING); } catch { /* still offline */ }
+      setOfflineBoot(false); setMe(null); setStatus('signed_out');
+      return;
+    }
     try {
       const m = await api<Me & { user: Me['user'] & { local_key: string } }>('/auth/me');
       const { local_key, ...user } = m.user;
@@ -90,7 +97,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async (mode: 'discard' | 'keep') => {
     sync?.stop();
-    await api('/auth/logout', { method: 'POST' }).catch(() => {});
+    setOfflineBoot(false);
+    localStorage.setItem(LOGOUT_PENDING, '1');
+    try { await api('/auth/logout', { method: 'POST' }); localStorage.removeItem(LOGOUT_PENDING); } catch { /* retried on next load */ }
     if (store) { if (mode === 'keep') await store.lock(); else await store.destroy(); }
     else if (me) await deleteLocal(me.user.id).catch(() => {});
     localStorage.removeItem(CACHE);
@@ -98,7 +107,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [store, sync, me]);
 
   return (
-    <SessionCtx.Provider value={{ status, me, offlineBoot, store, sync, refresh, signedIn: load, signOut }}>
+    <SessionCtx.Provider value={{ status, me, offlineBoot, store, sync, refresh, signedIn: async () => { localStorage.removeItem(LOGOUT_PENDING); await load(); }, signOut }}>
       {children}
     </SessionCtx.Provider>
   );
@@ -108,7 +117,7 @@ export function useSyncState(): SyncState | null {
   const { sync } = useSession();
   const [s, setS] = useState<SyncState | null>(sync?.state ?? null);
   useEffect(() => (sync ? sync.subscribe(setS) : undefined), [sync]);
-  return s;
+  return sync ? s : null;
 }
 
 // Reload a value whenever local data changes (sync version bump).
