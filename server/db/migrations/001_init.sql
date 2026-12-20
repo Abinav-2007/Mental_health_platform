@@ -61,11 +61,12 @@ create index records_user_seq_idx on records (user_id, seq);
 
 -- Idempotency: a change_id is applied at most once (W10).
 create table applied_changes (
-  change_id uuid primary key,
+  change_id uuid not null,
   user_id uuid not null references users on delete cascade,
   record_id uuid not null,
   result jsonb not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (user_id, change_id)
 );
 
 -- Both versions are kept when two devices diverge (F10).
