@@ -72,6 +72,7 @@ describe('admin workflows', () => {
       starts_at: new Date(now + 86400_000).toISOString(), ends_at: new Date(now + 90000_000).toISOString(), source_url: 'https://example.org/e',
       last_verified: today(), expires_at: new Date(now + 2 * 86400_000).toISOString(), sensitive: false };
     expect((await admin.post('/api/admin/events', { ...ev, ends_at: ev.starts_at })).status).toBe(400);
+    expect((await admin.post('/api/admin/events', { ...ev, source_url: 'javascript:alert(1)' })).status).toBe(400);
     const id = (await admin.post('/api/admin/events', ev)).body.id;
     const u = await newUser(app);
     expect((await u.c.get('/api/public/events')).body.events.map((e: any) => e.id)).toContain(id);

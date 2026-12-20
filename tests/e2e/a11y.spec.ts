@@ -20,6 +20,7 @@ test('no critical or serious axe violations on user pages', async ({ page }) => 
   for (const p of USER_PAGES) {
     await page.goto(p);
     await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('note').filter({ hasText: 'DEMO' })).toBeVisible(); // N07 watermark on every page
     await axe(page, p);
   }
   await page.goto('/journal');
@@ -112,4 +113,14 @@ test('app lock: PIN required on reopen, wrong PIN rejected, help reachable while
   await page.getByLabel('Enter your PIN').fill('2468');
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(page.getByRole('heading', { name: 'Settings and your data' })).toBeVisible();
+});
+
+test('reduced motion: the breathing circle is off by default and text cues remain', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await register(page);
+  await page.goto('/activities/breathing');
+  await expect(page.getByLabel('Show moving circle')).not.toBeChecked();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByText(/Breathe in · \d/)).toBeVisible();
+  await expect(page.locator('.breath-circle')).toHaveCount(0);
 });

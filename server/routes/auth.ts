@@ -13,7 +13,8 @@ import type { AiGateway } from '../ai/gateway.js';
 
 const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
-  password: z.string().min(10, 'Use at least 10 characters').max(200),
+  // bcrypt only uses the first 72 bytes, so longer passwords are refused rather than silently truncated.
+  password: z.string().min(10, 'Use at least 10 characters').refine((p) => Buffer.byteLength(p) <= 72, 'Use at most 72 characters'),
   display_name: z.string().trim().min(1, 'Enter a name').max(60),
   adult: z.literal(true, { error: 'This demo is for adults aged 18 and over' }),
   role: z.enum(['user', 'professional']).default('user'),

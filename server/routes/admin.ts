@@ -40,7 +40,7 @@ export const eventSchema = z.object({
   lng: z.number().min(-180).max(180),
   starts_at: z.string().datetime({ offset: true }),
   ends_at: z.string().datetime({ offset: true }),
-  source_url: z.string().url('Enter the source link').max(300),
+  source_url: z.string().url('Enter the source link').max(300).refine((u) => /^https?:\/\//i.test(u), 'Use an http(s) link'),
   last_verified: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   expires_at: z.string().datetime({ offset: true }),
   sensitive: z.boolean().default(false),
