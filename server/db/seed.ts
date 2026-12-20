@@ -197,19 +197,19 @@ export async function seedBase(pool: Pool, opts: { log?: (s: string) => void; sy
 
     await insertUser(c, DEMO_ACCOUNTS.admin.email, aHash, 'admin', DEMO_ACCOUNTS.admin.name);
 
-    const pros: { email: string; name: string; role: string; reg: string; registry: string; status: string; bio: string; hash: string }[] = [
-      { email: DEMO_ACCOUNTS.pro.email, name: DEMO_ACCOUNTS.pro.name, role: 'clinical_psychologist', reg: 'RCI-DEMO-10234', registry: 'RCI', status: 'verified', bio: 'Works with stress, study pressure and sleep. English, Tamil.', hash: pHash },
-      { email: 'dr.arjun@demo.local', name: 'Dr. Arjun Rao (DEMO)', role: 'psychiatrist', reg: 'KMC-DEMO-55821', registry: 'NMC / State Medical Council', status: 'verified', bio: 'Psychiatrist (medical doctor). English, Kannada, Hindi.', hash: sHash },
-      { email: 'neha.counsel@demo.local', name: 'Neha Shah (DEMO)', role: 'counsellor', reg: 'CNS-DEMO-0912', registry: 'Varies (no single registry)', status: 'verified', bio: 'Counsellor focused on relationships and work stress. English, Hindi, Gujarati.', hash: sHash },
-      { email: 'pending.pro@demo.local', name: 'Kiran Das (DEMO)', role: 'counsellor', reg: 'CNS-DEMO-7781', registry: 'Varies (no single registry)', status: 'pending', bio: 'Awaiting verification.', hash: sHash },
+    const pros: { email: string; name: string; role: string; reg: string; registry: string; status: string; bio: string; langs: string; hash: string }[] = [
+      { email: DEMO_ACCOUNTS.pro.email, name: DEMO_ACCOUNTS.pro.name, role: 'clinical_psychologist', reg: 'RCI-DEMO-10234', registry: 'RCI', status: 'verified', bio: 'Works with stress, study pressure and sleep.', langs: 'English, Tamil', hash: pHash },
+      { email: 'dr.arjun@demo.local', name: 'Dr. Arjun Rao (DEMO)', role: 'psychiatrist', reg: 'KMC-DEMO-55821', registry: 'NMC / State Medical Council', status: 'verified', bio: 'Psychiatrist (medical doctor). Sleep and mood.', langs: 'English, Kannada, Hindi', hash: sHash },
+      { email: 'neha.counsel@demo.local', name: 'Neha Shah (DEMO)', role: 'counsellor', reg: 'CNS-DEMO-0912', registry: 'Varies (no single registry)', status: 'verified', bio: 'Counsellor focused on relationships and work stress.', langs: 'English, Hindi, Gujarati', hash: sHash },
+      { email: 'pending.pro@demo.local', name: 'Kiran Das (DEMO)', role: 'counsellor', reg: 'CNS-DEMO-7781', registry: 'Varies (no single registry)', status: 'pending', bio: 'Awaiting verification.', langs: 'English, Bengali', hash: sHash },
     ];
     const proIds: string[] = [];
     for (const p of pros) {
       const id = await insertUser(c, p.email, p.hash, 'professional', p.name);
       proIds.push(id);
       await c.query(`insert into professional_profiles (user_id, role_type, registry, registration_no, bio, languages, verification_status, evidence_note, decided_at)
-                     values ($1,$2,$3,$4,$5,'English',$6,$7,$8)`,
-        [id, p.role, p.registry, p.reg, p.bio, p.status, p.status === 'verified' ? 'DEMO: synthetic registration number; no real registry check performed.' : null, p.status === 'verified' ? new Date() : null]);
+                     values ($1,$2,$3,$4,$5,$9,$6,$7,$8)`,
+        [id, p.role, p.registry, p.reg, p.bio, p.status, p.status === 'verified' ? 'DEMO: synthetic registration number; no real registry check performed.' : null, p.status === 'verified' ? new Date() : null, p.langs]);
       // Open slots over the next two weeks, 4pm and 6pm IST on alternate days.
       for (let d = 1; d <= 14; d += 2) for (const hr of ['16:00', '18:00']) {
         const s = new Date(`${addDays(today, d)}T${hr}:00+05:30`);

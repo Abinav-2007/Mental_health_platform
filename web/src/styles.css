@@ -117,7 +117,8 @@ a.tile:hover { border-color: var(--brand); }
 .habits { list-style: none; padding: 0; }
 .habits li { display: flex; justify-content: space-between; align-items: center; }
 .table { border-collapse: collapse; width: 100%; margin: 0.6rem 0; }
-.table th, .table td { border-bottom: 1px solid var(--line); padding: 0.35rem 0.5rem; text-align: left; text-transform: capitalize; }
+.table th, .table td { border-bottom: 1px solid var(--line); padding: 0.35rem 0.5rem; text-align: left; }
+.table th[scope="row"]::first-letter { text-transform: uppercase; }
 .table-wrap { overflow-x: auto; }
 .chart { width: 100%; height: auto; background: #fff; }
 .gridline { stroke: #e6e2d8; }
