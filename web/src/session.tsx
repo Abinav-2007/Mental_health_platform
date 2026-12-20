@@ -1,5 +1,5 @@
 // Signed-in session: server identity, on-device store and sync engine. Boots offline from the last known user.
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from './api';
 import { LocalStore, deleteLocal } from './local';
 import { SyncEngine, type SyncState } from './sync';
@@ -34,11 +34,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [sync, setSync] = useState<SyncEngine | null>(null);
   const [offlineBoot, setOfflineBoot] = useState(false);
 
+  const engine = useRef<SyncEngine | null>(null);
   const attach = useCallback(async (m: Me, key?: string) => {
     setMe(m);
+    engine.current?.stop(); // re-attaching after an offline boot must not leave a second engine running
     if (m.user.role === 'user') {
       const s = await LocalStore.open(m.user.id, key);
       const e = new SyncEngine(s);
+      engine.current = e;
       setStore(s);
       setSync(e);
       if (s.unlocked) void e.start();

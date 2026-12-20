@@ -17,11 +17,13 @@ export interface SyncState {
 type Listener = (s: SyncState) => void;
 
 export class SyncEngine {
-  state: SyncState = { online: navigator.onLine, syncing: false, pending: 0, conflicts: [], errors: [], notices: [], lastSync: null, version: 0 };
+  // Starts as 'syncing' so the UI never claims "Synced" before the outbox has been counted and pushed.
+  state: SyncState = { online: navigator.onLine, syncing: true, pending: 0, conflicts: [], errors: [], notices: [], lastSync: null, version: 0 };
   private listeners = new Set<Listener>();
   private inFlight = new Set<string>();
   private running: Promise<void> | null = null;
   private timer: number | undefined;
+  private stopped = false;
   private onOnline = () => { this.set({ online: true }); void this.sync(); };
   private onOffline = () => this.set({ online: false });
 
@@ -36,9 +38,11 @@ export class SyncEngine {
     window.addEventListener('offline', this.onOffline);
     this.timer = window.setInterval(() => void this.sync(), 30_000);
     this.set({ pending: await this.store.outboxCount() });
+    if (!navigator.onLine) this.set({ syncing: false, online: false });
     await this.sync();
   }
   stop() {
+    this.stopped = true;
     window.removeEventListener('online', this.onOnline);
     window.removeEventListener('offline', this.onOffline);
     clearInterval(this.timer);
@@ -59,6 +63,7 @@ export class SyncEngine {
   dismiss(kind: 'errors' | 'notices') { this.set({ [kind]: [] }); }
 
   sync(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
     if (this.running) return this.running;
     this.running = this.run().finally(() => { this.running = null; });
     return this.running;
@@ -103,7 +108,7 @@ export class SyncEngine {
       this.bump();
     } catch (e) {
       if (e instanceof ApiError && e.status === 0) this.set({ online: false });
-      else if (!(e instanceof ApiError && e.status === 401)) this.set({ errors: [...this.state.errors, `Sync failed: ${(e as Error).message}. Your changes are kept on this device and will be retried.`] });
+      else if (!(e instanceof ApiError && e.status === 401)) this.set({ errors: [...this.state.errors, `Sync failed: ${(e as Error).message.replace(/\.$/, '')}. Your changes are kept on this device and will be retried.`] });
     } finally {
       this.inFlight.clear();
       this.set({ syncing: false });

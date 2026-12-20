@@ -54,6 +54,8 @@ export async function writeRecord(c: Db, userId: string, kind: RecordKind, id: s
 
 async function applyChange(pool: Pool, userId: string, ch: Change): Promise<ChangeResult> {
   return tx(pool, async (c) => {
+    // Serialize concurrent changes to the same record (two tabs, or a retry racing the original), including new records.
+    await c.query('select pg_advisory_xact_lock(hashtext($1))', [ch.id]);
     const prior = await c.query('select result from applied_changes where change_id = $1 and user_id = $2', [ch.change_id, userId]);
     if (prior.rows[0]) return { ...prior.rows[0].result, status: 'duplicate' } as ChangeResult;
     const base: ChangeResult = { change_id: ch.change_id, id: ch.id, status: 'applied' };

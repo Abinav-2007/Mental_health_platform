@@ -53,6 +53,17 @@ describe('offline sync (F10)', () => {
     expect((await c.post(`/api/sync/conflicts/${cf.id}/resolve`, { choice: 'mine' })).status).toBe(404);
   });
 
+  it('concurrent pushes of the same batch (two tabs, or a retry racing the original) never fail and store one row', async () => {
+    const { c, id: uid } = await newUser(app);
+    const batch = Array.from({ length: 5 }, () => change(randomUUID(), 0, journal('raced')));
+    const results = await Promise.all([push(c, batch), push(c, batch), push(c, batch)]);
+    for (const r of results) expect(r.status).toBe(200);
+    const statuses = results.flatMap((r) => r.body.results.map((x: any) => x.status));
+    expect(statuses.filter((s) => s === 'applied')).toHaveLength(5);
+    expect(statuses.filter((s) => s === 'duplicate')).toHaveLength(10);
+    expect((await pool.query('select count(*)::int n from records where user_id = $1', [uid])).rows[0].n).toBe(5);
+  });
+
   it('two devices checking in offline on the same day collide on the deterministic id', async () => {
     const { c, id: uid } = await newUser(app);
     const id = checkinId(uid, today());
