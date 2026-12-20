@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { goOffline, register, signIn, swReady, ACCOUNTS } from './helpers';
+import { goOffline, register, signIn, swReady, ACCOUNTS } from './helpers.js';
 
 test.describe('offline-first journal and check-in (F10, W1, N01)', () => {
   test('works offline after a reload, then syncs every entry exactly once', async ({ page, context }) => {

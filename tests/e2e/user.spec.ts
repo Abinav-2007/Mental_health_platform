@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ACCOUNTS, register, signIn } from './helpers';
+import { ACCOUNTS, register, signIn } from './helpers.js';
 
 test.describe('user journey', () => {
   test('check-in, journal, reflection with correction, About me, dashboard', async ({ page }) => {

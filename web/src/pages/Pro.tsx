@@ -156,7 +156,7 @@ function Availability() {
   useEffect(() => { void load(); }, []);
   const add = async (e: FormEvent) => {
     e.preventDefault(); setErr(null);
-    if (!start) { setErr(new ApiError(400, 'Choose a date and time.', { starts_at: ['Required'] })); return; }
+    if (!start) { setErr(new ApiError(400, 'Choose a date and time.', { starts_at: ['Choose a date and time.'] })); return; }
     try { await api('/pro/slots', { method: 'POST', body: { starts_at: new Date(start).toISOString(), duration_min: dur } }); setMsg('Slot added.'); setStart(''); await load(); }
     catch (x) { setErr(x as ApiError); }
   };

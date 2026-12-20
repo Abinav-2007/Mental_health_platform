@@ -215,7 +215,7 @@ export function FocusGamePage() {
       <p><Link to="/activities">← Activities</Link></p>
       <p className="muted">Find the matching pairs. A short pause for your mind; not a treatment.</p>
       <p role="status" aria-live="polite">{msg}</p>
-      <div className="memory" role="grid" aria-label="Memory cards">
+      <div className="memory" role="group" aria-label="Memory cards">
         {cards.map((c, i) => (
           <button key={c.k} className={`mcard ${c.open || c.matched ? 'open' : ''}`} onClick={() => flip(i)} disabled={c.matched}
             aria-label={c.open || c.matched ? `Card ${i + 1}: ${c.s}${c.matched ? ', matched' : ''}` : `Card ${i + 1}, face down`}>

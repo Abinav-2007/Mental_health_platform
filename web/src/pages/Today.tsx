@@ -103,7 +103,7 @@ export function CheckinForm({ onDone }: { onDone?: () => void }) {
             </>}
         </div>
       )}
-      <button className="btn btn-primary">{existing ? 'Update check-in' : 'Save check-in'}</button>
+      <div className="row"><button className="btn btn-primary">{existing ? 'Update check-in' : 'Save check-in'}</button></div>
       <p className="muted small">Skipping a day is fine. Missing days stay missing; nothing is filled in for you.</p>
     </form>
   );

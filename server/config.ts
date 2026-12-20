@@ -19,11 +19,11 @@ export function loadConfig(env = process.env): Config {
   if (!['off', 'gemini', 'local'].includes(aiMode)) throw new Error(`AI_MODE must be off, gemini or local (got ${aiMode})`);
   const production = env.NODE_ENV === 'production';
   const sessionSecret = env.SESSION_SECRET ?? '';
-  if (production && sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters in production');
+  if (sessionSecret && sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
   return {
     databaseUrl: env.DATABASE_URL ?? 'postgres://mh:mh@127.0.0.1:5433/mh',
     port: Number(env.PORT ?? 3000),
-    sessionSecret: sessionSecret || 'dev-only-secret-change-me-dev-only-secret',
+    sessionSecret, // empty = generated and stored in the database on first start (see server/index.ts)
     aiMode,
     geminiApiKey: env.GEMINI_API_KEY ?? '',
     geminiModel: env.GEMINI_MODEL ?? 'gemini-2.5-flash',
