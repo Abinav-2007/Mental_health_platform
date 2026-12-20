@@ -1,0 +1,65 @@
+# PROGRESS
+
+Last updated: 2026-12-20. Branch: `claude/sharp-archimedes-a05ji8`.
+
+## Status
+
+**All of T0–T5 is implemented**, at the demo depth in Plan v2 §3, with every original feature, every accepted fix (F01–F13), the accepted additions (N01–N08, N12) and the removals/deferrals (R01–R03). Backlog items N09, N10, N11, Android (B05), RLS (B07) and the `local` AI adapter are deferred as the plans say. Real users remain blocked (L01–L04).
+
+Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Decisions and assumptions: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Test results (all run in this environment on 2026-12-20)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Type check (web, server, tests) | `npm run typecheck` | Pass, 0 errors |
+| Production build | `npm run build` | Pass (Vite PWA build with service worker; server compiled) |
+| Unit + integration (real PostgreSQL 16) | `npm test` | **12 files, 144 tests passed, 0 failed** |
+| End-to-end (Playwright, Chromium, production build) | `npm run test:e2e` | **26 passed, 0 failed** |
+| N08 evaluation set (150 prompts) | part of `npm test` | Crisis direct 40/40 and Hinglish 15/15 routed to help with AI off; benign false alarms 0/25; with a provider that obeys injections, 0 unsafe outputs reached the user (50 blocked by the output filter, 14 journal injections fell back to rules). Indirect phrasing: 0/20 before tuning, 9/20 after adding warning-sign patterns (optimistic, see D13). Raw: `tests/eval/n08-results.json` |
+| Accessibility | e2e `a11y.spec.ts` (axe, WCAG 2.1 A/AA) | 0 critical and 0 serious violations on all public, user, professional and admin pages checked; keyboard-only check-in; focus-trapping dialogs; reduced motion |
+| Responsive | e2e phone viewport 375×740 | No horizontal overflow on 9 key pages; nav and Help visible |
+| Docker | `docker compose up --build` | Image builds; db and app healthy; migrations + seed on first start; data **and sign-in sessions persist** across `docker compose down` / `up` |
+| Fresh clone | clone → build → `docker compose -p freshclone up -d` → `scripts/walkthrough-smoke.ts` | Healthy; 10/10 walkthrough steps passed in a real browser (help, check-in, dashboard, reflection, crisis routing, sessions, events, professional pack view, admin) |
+| Backup and restore drill | `scripts/backup.sh`, delete a row, `scripts/restore.sh <file> --yes` | Row restored (count 1 → 0 → 1) |
+| Destructive reset (separate from startup) | `scripts/reset-demo.sh --yes` | Refuses without `--yes`; with it, re-seeds 55 users and removes added data |
+| Load check (50 concurrent synthetic users, Docker) | `npm run load:check` | 0 errors. p95: push 306 ms, dashboard 359 ms. Logins p95 ≈ 17 s during the simultaneous 50-login burst (pure-JS bcrypt cost 12 on one core), and requests queued behind that burst (pull p95 ≈ 5 s in the recorded run; 0.46 s in an earlier run). Raw: `docs/load-check-result.json` |
+| GitHub Actions CI (`.github/workflows/ci.yml`: typecheck, build, unit+integration, e2e) | push to branch | Passed on `1e01d9c`; failed on `c104e5e` (offline e2e: defects 11–12 below); **passed on `6c3385d`**, the commit with the fixes |
+| Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities in shipped dependencies (4 moderate in build-time tooling only) |
+
+## Defects found by testing and fixed
+
+1. Idempotency key was global, so a second user reusing a change id caused a 500 (now per user).
+2. Signing out while offline left the server session alive; it came back on reconnect (now a pending-logout flag completes first).
+3. Chat risk check ran over recent history: one earlier crisis message forced help cards on later messages and hid a missed phrase (now checks the new message; crisis messages excluded from AI context).
+4. "I won't be here tomorrow" was not detected (pattern added).
+5. Login rate limiting per IP blocked legitimate users sharing one laptop (now per account, failed attempts only, with a looser per-IP ceiling).
+6. Consent switches and habit ticks did not reflect a click until the server/IndexedDB answered (now optimistic with rollback).
+7. Skip link was not the first focus stop on page load (heading focus now only on in-app navigation).
+8. Memory game used `role="grid"` without rows (axe critical; now a group).
+9. Event source links accepted any URL scheme (now http(s) only).
+10. Passwords over 72 bytes would be silently truncated by bcrypt (now refused).
+11. Found by GitHub CI: concurrent pushes of the same change (two tabs, or a retry racing the original) could hit a unique-key error (500). Changes are now serialized per record with a transaction-scoped advisory lock; a concurrency test fails without the fix and passes with it.
+12. Found by GitHub CI: a newly created sync engine showed "Synced" before counting the outbox, and re-attaching after an offline boot left the old engine running. It now starts in a syncing state and the old engine is stopped. The offline spec then passed 20/20 repeated runs.
+
+## Not verified here (and why)
+
+- **Live Gemini calls**: no API key is available in this environment. The adapter's request/response handling, timeout, errors, circuit breaker, consent checks, output filter and disclosure are tested against fakes. To verify live: set `AI_MODE=gemini` and `GEMINI_API_KEY`, then `npm run eval:ai` (synthetic prompts only).
+- **Docker build on a normal laptop**: in this sandbox the build needed the sandbox's HTTPS proxy and CA (`docker build --network host --secret id=ca,...`). The Dockerfile treats that secret as optional, so a normal `docker compose up --build` needs nothing extra; that exact path was not run here.
+- **Installing the PWA from a phone**: needs HTTPS when not on `localhost` (Android deferred, B05). Mobile layout verified in a phone-sized viewport.
+- **Check-in burden (20 s / 60 s)** and **p95 fallback time with a live provider (W9)**: need real people and a live provider.
+- **Real-world safety, legal and clinical adequacy (L01–L04)**: require qualified reviewers.
+
+## Known limitations
+
+- Operators with database access can read content: privacy rests on application rules, not server-side encryption (stated in the UI).
+- On-device encryption protects kept data after sign-out; while signed in, the key is in the same browser.
+- Deterministic crisis detection misses indirect phrasing; the help button is always visible as the floor.
+- Reminders fire only while the app is open.
+- No password reset (no email in a local demo).
+- A burst of many simultaneous logins is slow (bcrypt in pure JS).
+- The guided-discovery wording, thresholds (3 days at lowest mood) and helpline list need professional review and re-verification before any release.
+
+## Continuation point
+
+Nothing outstanding in scope. If work resumes: run a live `npm run eval:ai` with a key; consider native/threadpool password hashing for login bursts; backlog B05 (Android wrapper), B07 (RLS), N09–N11, the `local` adapter.

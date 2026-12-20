@@ -1,0 +1,32 @@
+{
+  "base": "http://localhost:3000",
+  "concurrent_users": 50,
+  "wall_ms": 18610,
+  "errors": 0,
+  "report": {
+    "login": {
+      "n": 50,
+      "p50_ms": 14628,
+      "p95_ms": 17201,
+      "max_ms": 17251
+    },
+    "pull": {
+      "n": 50,
+      "p50_ms": 2964,
+      "p95_ms": 5244,
+      "max_ms": 5291
+    },
+    "push": {
+      "n": 150,
+      "p50_ms": 126,
+      "p95_ms": 306,
+      "max_ms": 316
+    },
+    "dashboard": {
+      "n": 150,
+      "p50_ms": 202,
+      "p95_ms": 359,
+      "max_ms": 394
+    }
+  }
+}
