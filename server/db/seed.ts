@@ -230,10 +230,10 @@ export async function seedBase(pool: Pool, opts: { log?: (s: string) => void; sy
     await c.query(`insert into remarks (booking_id, author_id, visibility, body) values ($1,$2,'user_private',$3)`, [pastBooking, asha, 'DEMO: Felt nervous before the session but it went fine.']);
     const cs = (await c.query(`select id, data from records where user_id = $1 and kind = 'checkin' and data->>'day' >= $2 order by data->>'day'`, [asha, addDays(today, -14)])).rows;
     await c.query(
-      `insert into share_packs (user_id, pro_id, booking_id, sections, date_from, date_to, snapshot, source_record_ids, consent_version, expires_at)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,1,$9)`,
+      `insert into share_packs (user_id, pro_id, booking_id, sections, date_from, date_to, snapshot, source_record_ids, consent_version, expires_at, created_at)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,1,$9,$10)`,
       [asha, proIds[0], pastBooking, ['checkins'], addDays(today, -14), addDays(today, -4),
-        { checkins: cs.filter((x) => x.data.day <= addDays(today, -4)).map((x) => x.data) }, cs.map((x) => x.id), new Date(past.getTime() + 7 * 86400_000)]);
+        { checkins: cs.filter((x) => x.data.day <= addDays(today, -4)).map((x) => x.data) }, cs.filter((x) => x.data.day <= addDays(today, -4)).map((x) => x.id), new Date(past.getTime() + 7 * 86400_000), new Date(past.getTime() - 3600_000)]);
 
     // Second named demo user for cross-account checks, plus 48 more synthetic users (50 in total).
     const ravi = await insertUser(c, DEMO_ACCOUNTS.user2.email, uHash, 'user', DEMO_ACCOUNTS.user2.name, ['work', 'focus']);
