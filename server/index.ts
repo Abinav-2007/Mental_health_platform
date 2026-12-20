@@ -1,0 +1,29 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadConfig } from './config.js';
+import { createPool } from './db/pool.js';
+import { migrate } from './db/migrate.js';
+import { seedBase } from './db/seed.js';
+import { createApp } from './app.js';
+
+const cfg = loadConfig();
+const pool = createPool(cfg.databaseUrl);
+
+// Wait for Postgres (docker compose may start us first), then migrate and seed if empty. Never resets data.
+for (let i = 0; ; i++) {
+  try { await pool.query('select 1'); break; } catch (e) {
+    if (i >= 30) throw e;
+    console.log('waiting for database...');
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+const applied = await migrate(pool);
+if (applied.length) console.log(`migrations applied: ${applied.join(', ')}`);
+if (process.env.SEED_ON_START !== 'false') await seedBase(pool, { log: console.log });
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const webDir = process.env.WEB_DIR ?? path.resolve(here, '../../web');
+const { app, gateway } = createApp(pool, cfg, { webDir });
+app.listen(cfg.port, () => {
+  console.log(`Demo running at http://localhost:${cfg.port}  (AI: ${JSON.stringify(gateway.status())})`);
+});

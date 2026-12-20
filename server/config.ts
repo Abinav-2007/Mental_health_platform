@@ -1,0 +1,36 @@
+// All runtime configuration comes from the environment (see .env.example).
+export type AiMode = 'off' | 'gemini' | 'local';
+
+export interface Config {
+  databaseUrl: string;
+  port: number;
+  sessionSecret: string;
+  aiMode: AiMode;
+  geminiApiKey: string;
+  geminiModel: string;
+  geminiBaseUrl: string;
+  aiTimeoutMs: number;
+  secureCookies: boolean;
+  production: boolean;
+}
+
+export function loadConfig(env = process.env): Config {
+  const aiMode = (env.AI_MODE ?? 'off') as AiMode;
+  if (!['off', 'gemini', 'local'].includes(aiMode)) throw new Error(`AI_MODE must be off, gemini or local (got ${aiMode})`);
+  const production = env.NODE_ENV === 'production';
+  const sessionSecret = env.SESSION_SECRET ?? '';
+  if (production && sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters in production');
+  return {
+    databaseUrl: env.DATABASE_URL ?? 'postgres://mh:mh@127.0.0.1:5433/mh',
+    port: Number(env.PORT ?? 3000),
+    sessionSecret: sessionSecret || 'dev-only-secret-change-me-dev-only-secret',
+    aiMode,
+    geminiApiKey: env.GEMINI_API_KEY ?? '',
+    geminiModel: env.GEMINI_MODEL ?? 'gemini-2.5-flash',
+    geminiBaseUrl: env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+    aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 10000),
+    // The demo is served over plain http://localhost, so secure cookies are opt-in.
+    secureCookies: env.SECURE_COOKIES === 'true',
+    production,
+  };
+}
