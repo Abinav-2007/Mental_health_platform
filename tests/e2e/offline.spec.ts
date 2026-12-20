@@ -30,6 +30,7 @@ test.describe('offline-first journal and check-in (F10, W1, N01)', () => {
 
     await goOffline(context, page, false);
     await expect(page.getByRole('status').filter({ hasText: 'Synced' })).toBeVisible({ timeout: 15_000 });
+    // "Synced" must mean the server already has everything: read it once, no polling.
     const pulled = await page.evaluate(async () => (await (await fetch('/api/sync/pull?since=0')).json()).records);
     const journals = pulled.filter((r: any) => r.kind === 'journal');
     expect(journals).toHaveLength(1);

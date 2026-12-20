@@ -31,6 +31,7 @@ Self-review by the builder on 2026-12-20 for the T5 gate. It is **not** an indep
 3. Chat risk check ran over recent history, forcing help cards later and masking a missed phrase. Now checks the new message; crisis messages are excluded from AI context (I: ai).
 4. Per-IP login limiting locked out legitimate users sharing one laptop. Now per-account with a looser per-IP ceiling (I: auth).
 5. Event source links accepted any URL scheme. Now http(s) only (I: admin).
+6. Concurrent duplicate sync requests could produce a 500. Now serialized per record (I: sync "concurrent pushes…").
 
 ## Open items (need L04 before real use)
 

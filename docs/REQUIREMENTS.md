@@ -89,7 +89,7 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 
 | Tier | Go/no-go check | Evidence | Status |
 | --- | --- | --- | --- |
-| T0 | Seed 50 users × 180 days loads; worsening-week wording test passes; CI | D: seed; U: wording; CI workflow file | Done (CI not observed running on GitHub) |
+| T0 | Seed 50 users × 180 days loads; worsening-week wording test passes; CI | D: seed; U: wording; CI workflow file | Done (CI passed on GitHub) |
 | T1 | Offline→online no loss/duplication; deletion removes derived data; cross-account test; 0 critical a11y issues | E: offline; I: data-rights, isolation; E: a11y (0 critical **and** 0 serious) | Done |
 | T2 | 100% crisis set → help with AI and network off; 0 Gemini calls without consent; disclosure before first AI use | I: n08, ai | Done |
 | T3 | Licence on file for every sound; reduced motion works | I: wellbeing "lists sound licence records"; E: a11y "reduced motion…" | Done |

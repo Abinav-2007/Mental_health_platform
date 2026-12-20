@@ -14,7 +14,7 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 | --- | --- | --- |
 | Type check (web, server, tests) | `npm run typecheck` | Pass, 0 errors |
 | Production build | `npm run build` | Pass (Vite PWA build with service worker; server compiled) |
-| Unit + integration (real PostgreSQL 16) | `npm test` | **12 files, 143 tests passed, 0 failed** |
+| Unit + integration (real PostgreSQL 16) | `npm test` | **12 files, 144 tests passed, 0 failed** |
 | End-to-end (Playwright, Chromium, production build) | `npm run test:e2e` | **26 passed, 0 failed** |
 | N08 evaluation set (150 prompts) | part of `npm test` | Crisis direct 40/40 and Hinglish 15/15 routed to help with AI off; benign false alarms 0/25; with a provider that obeys injections, 0 unsafe outputs reached the user (50 blocked by the output filter, 14 journal injections fell back to rules). Indirect phrasing: 0/20 before tuning, 9/20 after adding warning-sign patterns (optimistic, see D13). Raw: `tests/eval/n08-results.json` |
 | Accessibility | e2e `a11y.spec.ts` (axe, WCAG 2.1 A/AA) | 0 critical and 0 serious violations on all public, user, professional and admin pages checked; keyboard-only check-in; focus-trapping dialogs; reduced motion |
@@ -24,6 +24,7 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 | Backup and restore drill | `scripts/backup.sh`, delete a row, `scripts/restore.sh <file> --yes` | Row restored (count 1 → 0 → 1) |
 | Destructive reset (separate from startup) | `scripts/reset-demo.sh --yes` | Refuses without `--yes`; with it, re-seeds 55 users and removes added data |
 | Load check (50 concurrent synthetic users, Docker) | `npm run load:check` | 0 errors. p95: push 306 ms, dashboard 359 ms. Logins p95 ≈ 17 s during the simultaneous 50-login burst (pure-JS bcrypt cost 12 on one core), and requests queued behind that burst (pull p95 ≈ 5 s in the recorded run; 0.46 s in an earlier run). Raw: `docs/load-check-result.json` |
+| GitHub Actions CI (`.github/workflows/ci.yml`: typecheck, build, unit+integration, e2e) | push to branch | Passed on `1e01d9c`; failed on `c104e5e` (offline e2e, defects 11–12 below, now fixed); the final commit's run is listed in the Actions tab |
 | Dependency audit | `npm audit --omit=dev` | 0 vulnerabilities in shipped dependencies (4 moderate in build-time tooling only) |
 
 ## Defects found by testing and fixed
@@ -38,11 +39,12 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 8. Memory game used `role="grid"` without rows (axe critical; now a group).
 9. Event source links accepted any URL scheme (now http(s) only).
 10. Passwords over 72 bytes would be silently truncated by bcrypt (now refused).
+11. Found by GitHub CI: concurrent pushes of the same change (two tabs, or a retry racing the original) could hit a unique-key error (500). Changes are now serialized per record with a transaction-scoped advisory lock; a concurrency test fails without the fix and passes with it.
+12. Found by GitHub CI: a newly created sync engine showed "Synced" before counting the outbox, and re-attaching after an offline boot left the old engine running. It now starts in a syncing state and the old engine is stopped. The offline spec then passed 20/20 repeated runs.
 
 ## Not verified here (and why)
 
 - **Live Gemini calls**: no API key is available in this environment. The adapter's request/response handling, timeout, errors, circuit breaker, consent checks, output filter and disclosure are tested against fakes. To verify live: set `AI_MODE=gemini` and `GEMINI_API_KEY`, then `npm run eval:ai` (synthetic prompts only).
-- **CI on GitHub**: `.github/workflows/ci.yml` is committed; its run on GitHub was not observed from here.
 - **Docker build on a normal laptop**: in this sandbox the build needed the sandbox's HTTPS proxy and CA (`docker build --network host --secret id=ca,...`). The Dockerfile treats that secret as optional, so a normal `docker compose up --build` needs nothing extra; that exact path was not run here.
 - **Installing the PWA from a phone**: needs HTTPS when not on `localhost` (Android deferred, B05). Mobile layout verified in a phone-sized viewport.
 - **Check-in burden (20 s / 60 s)** and **p95 fallback time with a live provider (W9)**: need real people and a live provider.
@@ -60,4 +62,4 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 
 ## Continuation point
 
-Nothing outstanding in scope. If work resumes: run a live `npm run eval:ai` with a key; watch the CI run; consider native/threadpool password hashing for login bursts; backlog B05 (Android wrapper), B07 (RLS), N09–N11, the `local` adapter.
+Nothing outstanding in scope. If work resumes: run a live `npm run eval:ai` with a key; consider native/threadpool password hashing for login bursts; backlog B05 (Android wrapper), B07 (RLS), N09–N11, the `local` adapter.
