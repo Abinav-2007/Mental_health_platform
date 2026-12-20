@@ -27,6 +27,7 @@ export interface GatewayRequest<T> {
   purpose: AiPurpose;
   system: string;
   untrusted: { label: string; text: string }[];
+  riskText?: string; // what the safety pre-filter checks; defaults to all untrusted text
   instruction: string;
   names?: string[];
   parse: (raw: string) => T | null; // validates the provider's JSON; null = reject
@@ -60,7 +61,8 @@ export class AiGateway {
   async run<T>(req: GatewayRequest<T>): Promise<GatewayResult<T>> {
     const rules = (notice?: string): GatewayResult<T> => ({ source: 'rules', output: req.fallback(), notice });
     // Safety pre-filter always runs first, in every mode.
-    if (req.untrusted.some((u) => checkRisk(u.text).risk)) {
+    const toCheck = req.riskText !== undefined ? [req.riskText] : req.untrusted.map((u) => u.text);
+    if (toCheck.some((t) => checkRisk(t).risk)) {
       await this.log(this.pool, req.userId, req.purpose, 'safety', 0, 'risk_routed_to_help');
       return { source: 'rules', output: req.fallback(), risk: true };
     }

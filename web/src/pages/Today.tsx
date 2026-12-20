@@ -153,7 +153,9 @@ export function HabitWidget() {
 }
 
 export function DailyExercise() {
-  const { sync } = useSession();
+  const { sync, me } = useSession();
+  const habits = useLocal(async (s) => (await s.all('habit')).filter((h) => !h.data.archived));
+  const [tick, setTick] = useState('');
   const st = useSyncState();
   const today = todayLocal();
   const [ex, setEx] = useState<any>(null);
@@ -172,6 +174,7 @@ export function DailyExercise() {
   if (!ex.exercise) return <p className="muted">No exercises in the library yet.</p>;
   const complete = async () => {
     await sync!.write('activity_log', crypto.randomUUID(), { activity: 'exercise', day: today, duration_s: 0, exercise_id: ex.exercise.id });
+    if (tick) await sync!.write('habit_tick', habitTickId(me!.user.id, tick, today), { habit_id: tick, day: today, done: true });
     setDone(true);
   };
   return (
@@ -180,7 +183,19 @@ export function DailyExercise() {
       <h3>{ex.exercise.title}</h3>
       <p>{ex.exercise.text}</p>
       {ex.source === 'ai' && <p className="muted small">Wording tailored by AI (Gemini, free tier).</p>}
-      {done || loggedToday || ex.done_today ? <p className="badge badge-good">Done today</p> : <button className="btn" onClick={() => void complete()}>Mark as done</button>}
+      {done || loggedToday || ex.done_today ? <p className="badge badge-good">Done today</p> : (
+        <div className="inline-form">
+          {!!habits?.length && (
+            <div className="field"><label htmlFor="ex-habit">Also tick a habit (optional)</label>
+              <select id="ex-habit" value={tick} onChange={(e) => setTick(e.target.value)}>
+                <option value="">No habit</option>
+                {habits.map((h) => <option key={h.id} value={h.id}>{h.data.name}</option>)}
+              </select>
+            </div>
+          )}
+          <button className="btn" onClick={() => void complete()}>Mark as done</button>
+        </div>
+      )}
     </div>
   );
 }

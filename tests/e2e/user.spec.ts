@@ -168,8 +168,14 @@ test.describe('user journey', () => {
     await expect(page.getByLabel('New habit')).toHaveCount(0);
     await page.getByRole('checkbox', { name: 'Walk' }).check();
     await expect(page.getByRole('checkbox', { name: 'Walk' })).toBeChecked();
+    await page.getByLabel('Also tick a habit (optional)').selectOption({ label: 'Read' });
     await page.getByRole('button', { name: 'Mark as done' }).click();
     await expect(page.getByText('Done today')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Read' })).toBeChecked();
+    await page.goto('/me/dashboard');
+    await expect(page.getByText('Walk: done on 1 of 7 days')).toBeVisible();
+    await expect(page.getByText('Read: done on 1 of 7 days')).toBeVisible();
+    await expect(page.getByText(/1<\/strong> of the last 7 days|of the last 7 days/).first()).toBeVisible();
   });
 
   test('settings: goals, data request, exports, delete account', async ({ page }) => {

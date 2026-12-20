@@ -1,0 +1,30 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: mh
+          POSTGRES_PASSWORD: mh
+          POSTGRES_DB: mh
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mh" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Create test databases
+        run: |
+          PGPASSWORD=mh psql -h 127.0.0.1 -p 5433 -U mh -d mh -c "create database mh_test" -c "create database mh_e2e"
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

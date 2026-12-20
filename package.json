@@ -17,7 +17,9 @@
     "db:reset": "tsx server/db/reset.ts",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json",
+    "eval:ai": "tsx scripts/eval-ai.ts",
+    "load:check": "tsx scripts/load-check.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
