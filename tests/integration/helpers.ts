@@ -5,7 +5,7 @@ import { createApp } from '../../server/app.js';
 import type { Provider } from '../../server/ai/gateway.js';
 import { TEST_DB } from './global-setup.js';
 
-export function makeApp(opts: { aiMode?: 'off' | 'gemini'; provider?: Provider | null; timeoutMs?: number } = {}) {
+export function makeApp(opts: { aiMode?: 'off' | 'gemini' | 'local'; provider?: Provider | null; timeoutMs?: number } = {}) {
   const pool: Pool = createPool(TEST_DB);
   const cfg = { ...loadConfig({ DATABASE_URL: TEST_DB, AI_MODE: opts.aiMode ?? 'off', AI_TIMEOUT_MS: String(opts.timeoutMs ?? 300), SESSION_SECRET: 'integration-test-secret-integration-test' } as NodeJS.ProcessEnv) };
   const { app, gateway } = createApp(pool, cfg, { provider: opts.provider ?? null, loginLimit: 1000 });

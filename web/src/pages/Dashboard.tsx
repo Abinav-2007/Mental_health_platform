@@ -86,6 +86,14 @@ export function DashboardPage() {
               <p className="muted small">These are your own observations over the last 60 days, not proof that an activity caused a change.</p>
             </>
           )}
+          {d.what_helps.before_after.length > 0 && (
+            <>
+              <h3>Right after an activity</h3>
+              <ul>{d.what_helps.before_after.map((a: any) => (
+                <li key={a.activity}>{ACTIVITIES[a.activity as ActivityKey]?.title ?? a.activity}: you rated yourself <strong>{a.avg_change > 0 ? `${a.avg_change} higher` : a.avg_change < 0 ? `${-a.avg_change} lower` : 'the same'}</strong> afterwards on average ({a.times} time(s)).</li>
+              ))}</ul>
+            </>
+          )}
         </Card>
         <Card title="Activity days">
           <p><strong>{d.exercise_rate.last7}</strong> of the last 7 days and <strong>{d.exercise_rate.last30}</strong> of the last 30 days had at least one activity.</p>

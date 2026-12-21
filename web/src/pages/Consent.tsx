@@ -4,7 +4,11 @@ import { useSession, useSyncState } from '../session';
 import { Alert, Card, Loading, Modal, Page } from '../ui';
 import { CONSENT_PURPOSES, PURPOSE_LABELS, type Purpose } from '../../../shared/schemas';
 
-export const AI_DISCLOSURE = "AI replies are sent to Google's free Gemini service, which may use them to improve its products, including human review. Don't enter real personal information.";
+const GEMINI_DISCLOSURE = "AI replies are sent to Google's free Gemini service, which may use them to improve its products, including human review. Don't enter real personal information.";
+const LOCAL_DISCLOSURE = 'AI replies are written by a small model running on this laptop (Ollama). Nothing is sent to the internet. Small models make mistakes; the fixed safety rules still run first.';
+export const aiDisclosure = (mode?: string) => (mode === 'local' ? LOCAL_DISCLOSURE : GEMINI_DISCLOSURE);
+// Where the text goes when AI is used, for one-line notices on Chat and Journal.
+export const aiDestination = (mode?: string) => (mode === 'local' ? 'a model running on this laptop' : "Google's free Gemini service");
 
 export function ConsentPage() {
   const { refresh, me } = useSession();
@@ -38,8 +42,8 @@ export function ConsentPage() {
       {!d ? <Loading /> : (
         <>
           <Card title="AI service">
-            <p>Current AI mode: <strong>{d.ai.mode === 'off' ? 'off (fixed rules)' : d.ai.mode === 'gemini' ? `Gemini free tier${d.ai.available ? '' : ' (unavailable)'}` : 'local (not built)'}</strong>. {d.ai.reason}</p>
-            <p className="muted small">{AI_DISCLOSURE}</p>
+            <p>Current AI mode: <strong>{d.ai.mode === 'off' ? 'off (fixed rules)' : d.ai.mode === 'gemini' ? `Gemini free tier${d.ai.available ? '' : ' (unavailable)'}` : `local model${d.ai.available ? '' : ' (unavailable)'}`}</strong>. {d.ai.reason}</p>
+            <p className="muted small">{aiDisclosure(d.ai.mode)}</p>
             <button className="btn" onClick={async () => { await api('/consents/ai-off', { method: 'POST' }); await load(); await refresh(); setMsg('All AI purposes are off. Every feature keeps working with fixed rules.'); }}>Turn all AI off</button>
           </Card>
           <Card title="Purposes">
@@ -65,8 +69,8 @@ export function ConsentPage() {
         </>
       )}
       <Modal open={!!pending} title="Before you use AI" onClose={() => setPending(null)}>
-        <p>{AI_DISCLOSURE}</p>
-        <p>The app labels AI output as AI. It is not a person, not a therapist, and nobody monitors it.{me?.ai.mode !== 'gemini' ? ' AI is currently switched off for this demo, so features will keep using fixed rules until it is configured.' : ''}</p>
+        <p>{aiDisclosure(me?.ai.mode)}</p>
+        <p>The app labels AI output as AI. It is not a person, not a therapist, and nobody monitors it.{me?.ai.mode === 'off' ? ' AI is currently switched off for this demo, so features will keep using fixed rules until it is configured.' : ''}</p>
         <div className="row">
           <button className="btn btn-primary" onClick={async () => { const p = pending!; setPending(null); await set('AI_DISCLOSURE', true); await set(p, true); }}>I understand, turn it on</button>
           <button className="btn" onClick={() => setPending(null)}>Cancel</button>

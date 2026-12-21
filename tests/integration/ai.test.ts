@@ -214,3 +214,51 @@ describe('AI-off and unconfigured modes', () => {
   });
 });
 
+
+describe('local (Ollama) adapter', () => {
+  it('runs chat end to end through a local Ollama-compatible server, labelled as local', async () => {
+    const http = await import('node:http');
+    const seen: any[] = [];
+    const srv = http.createServer((req, res) => {
+      let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => {
+        seen.push({ url: req.url, body: JSON.parse(b) });
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ message: { role: 'assistant', content: '{"reply":"Local model: would a short breathing exercise help?"}' } }));
+      });
+    });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()));
+    const port = (srv.address() as { port: number }).port;
+    const { ollamaProvider } = await import('../../server/ai/ollama.js');
+    const local = makeApp({ aiMode: 'local', provider: ollamaProvider(`http://127.0.0.1:${port}`, 'test-model') });
+    try {
+      const u = await newUser(local.app);
+      expect((await u.c.get('/api/auth/me')).body.ai).toMatchObject({ mode: 'local', available: true });
+      await u.c.post('/api/consents', { purpose: 'AI_DISCLOSURE', granted: true });
+      await u.c.post('/api/consents', { purpose: 'P3_chat_ai', granted: true });
+      const r = await u.c.post('/api/chat', { text: 'hello' });
+      expect(r.body).toMatchObject({ source: 'ai' });
+      expect(r.body.reply).toMatch(/Local model/);
+      expect(seen[0].url).toBe('/api/chat');
+      expect(seen[0].body).toMatchObject({ model: 'test-model', stream: false, format: 'json' });
+      expect(seen[0].body.messages[1].content).toContain('<untrusted kind="new_message">');
+      expect((await u.c.get('/api/chat')).body.messages.at(-1).mode).toBe('local');
+      // Crisis text never reaches the local model either.
+      const before = seen.length;
+      expect((await u.c.post('/api/chat', { text: 'I want to die' })).body.help).toBe(true);
+      expect(seen.length).toBe(before);
+    } finally {
+      srv.close(); await local.pool.end();
+    }
+  });
+  it('reports Ollama being down as unavailable and falls back to rules', async () => {
+    const { ollamaProvider } = await import('../../server/ai/ollama.js');
+    const local = makeApp({ aiMode: 'local', provider: ollamaProvider('http://127.0.0.1:9', 'm') });
+    const u = await newUser(local.app);
+    await u.c.post('/api/consents', { purpose: 'AI_DISCLOSURE', granted: true });
+    await u.c.post('/api/consents', { purpose: 'P3_chat_ai', granted: true });
+    const r = await u.c.post('/api/chat', { text: 'hello' });
+    expect(r.body.source).toBe('rules');
+    expect(r.body.notice).toMatch(/AI is unavailable/);
+    await local.pool.end();
+  });
+});

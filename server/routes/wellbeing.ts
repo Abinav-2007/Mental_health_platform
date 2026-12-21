@@ -27,7 +27,7 @@ async function activityLogs(db: Db, userId: string, from: string, to: string) {
     `select data from records where user_id = $1 and kind = 'activity_log' and data->>'day' between $2 and $3`,
     [userId, from, to],
   );
-  return rows.map((r) => r.data as { activity: string; day: string });
+  return rows.map((r) => r.data as { activity: string; day: string; before?: number | null; after?: number | null });
 }
 
 const todayQuery = z.object({ today: daySchema, hour: z.coerce.number().int().min(0).max(23).default(12) });
@@ -58,6 +58,12 @@ export function wellbeingRoutes(pool: Pool, gateway: AiGateway) {
     const helps = [...byActivity.entries()].map(([activity, moods]) => ({
       activity, times: moods.length, mood_next_day: Math.round((moods.reduce((a, b) => a + b, 0) / moods.length) * 10) / 10,
     })).sort((a, b) => b.mood_next_day - a.mood_next_day);
+    // N09: your own before/after taps, where both were given.
+    const deltas = new Map<string, number[]>();
+    for (const l of logs) if (l.before && l.after) deltas.set(l.activity, [...(deltas.get(l.activity) ?? []), l.after - l.before]);
+    const beforeAfter = [...deltas.entries()].map(([activity, d]) => ({
+      activity, times: d.length, avg_change: Math.round((d.reduce((a, b) => a + b, 0) / d.length) * 10) / 10,
+    })).sort((a, b) => b.avg_change - a.avg_change);
 
     // Best activity this week whose next-day mood beat the overall average, for the report's "seemed to help" line.
     const helped = logs
@@ -86,7 +92,7 @@ export function wellbeingRoutes(pool: Pool, gateway: AiGateway) {
       sustained_low: sustainedLow(series, today),
       quote,
       exercise_rate: { last7: activeDays(7), last30: activeDays(30) },
-      what_helps: { overall_mood: overall === null ? null : Math.round(overall * 10) / 10, activities: helps },
+      what_helps: { overall_mood: overall === null ? null : Math.round(overall * 10) / 10, activities: helps, before_after: beforeAfter },
       habits: habits.map((x) => ({ id: x.id, name: x.data.name, days_done: ticks.filter((t) => t.data.habit_id === x.id).map((t) => t.data.day) })),
     });
   }));

@@ -4,6 +4,7 @@ import { api, ApiError, fmtDate, fmtDateTime } from '../api';
 import { useLocal, useSession, useSyncState } from '../session';
 import { Alert, Badge, Card, Empty, Field, HelpCard, Loading, Modal, Page, TextArea } from '../ui';
 import { checkRisk } from '../../../shared/safety';
+import { aiDestination } from './Consent';
 import { ACTIVITIES, type ActivityKey } from '../../../shared/activities';
 
 const ACT_LINKS: Record<ActivityKey, string> = { breathing: '/activities/breathing', sounds: '/activities/sounds', focus_game: '/activities/focus', thought_record: '/activities/thought-record', exercise: '/' };
@@ -153,7 +154,7 @@ function ReflectPanel({ entryId, synced, aiConsent }: { entryId: string; synced:
         : refl === undefined ? <Loading /> : (
           <>
             <p className="muted small">
-              {me?.ai.mode === 'gemini' && aiConsent ? 'When you press the button, this one entry is sent to Google\'s free Gemini service.'
+              {me?.ai.mode !== 'off' && aiConsent ? `When you press the button, this one entry is sent to ${aiDestination(me?.ai.mode)}.`
                 : 'Reflection uses fixed rules on our server; nothing is sent to an AI service. Turn on "Journal reflection with AI" in Consent to use AI.'}
             </p>
             {err && <Alert kind="error">{err}</Alert>}
@@ -186,7 +187,7 @@ function ReflectPanel({ entryId, synced, aiConsent }: { entryId: string; synced:
                 )}
                 <h3>Possible ways to help</h3>
                 <ul>{refl.suggestions.map((s: ActivityKey) => <li key={s}><Link to={ACT_LINKS[s]}>{ACTIVITIES[s].title}</Link>: {ACTIVITIES[s].blurb}</li>)}</ul>
-                <p className="muted small">Made {fmtDateTime(refl.created_at)} by {refl.mode === 'gemini' ? 'AI (Gemini)' : 'fixed rules'}. These are possibilities, not facts. Corrections update <Link to="/me/about">About me</Link>.</p>
+                <p className="muted small">Made {fmtDateTime(refl.created_at)} by {refl.mode === 'rules' ? 'fixed rules' : refl.mode === 'local' ? 'AI (local model)' : 'AI (Gemini)'}. These are possibilities, not facts. Corrections update <Link to="/me/about">About me</Link>.</p>
               </div>
             )}
             <button className="btn" disabled={busy} onClick={() => void reflect()}>{busy ? 'Reflecting…' : refl ? 'Reflect again' : 'Reflect on this'}</button>

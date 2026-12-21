@@ -29,6 +29,21 @@ describe('dashboard (F02, F12, F13)', () => {
     expect(r.what_helps.activities[0]).toMatchObject({ activity: 'breathing', times: 1 });
     expect(r.exercise_rate.last7).toBe(1);
   });
+  it('N09: summarises before/after taps per activity, ignoring logs without both', async () => {
+    const { c } = await newUser(app);
+    const d = today();
+    const log = (activity: string, before: number | null, after: number | null) =>
+      ({ change_id: randomUUID(), id: randomUUID(), kind: 'activity_log', base_rev: 0, data: { activity, day: d, before, after } });
+    await c.post('/api/sync/push', { changes: [log('breathing', 2, 4), log('breathing', 3, 4), log('breathing', 2, null), log('sounds', 3, 3)] });
+    const r = (await c.get(`/api/dashboard?today=${d}`)).body;
+    expect(r.what_helps.before_after).toEqual([
+      { activity: 'breathing', times: 2, avg_change: 1.5 },
+      { activity: 'sounds', times: 1, avg_change: 0 },
+    ]);
+    const bad = await c.post('/api/sync/push', { changes: [log('breathing', 7, 1)] });
+    expect(bad.body.results[0].status).toBe('invalid');
+  });
+
   it('a user with no data gets empty, non-judgemental states', async () => {
     const { c } = await newUser(app);
     const r = (await c.get(`/api/dashboard?today=${today()}`)).body;

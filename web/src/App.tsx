@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession, useSyncState } from './session';
 import { Loading } from './ui';
+import { aiDisclosure } from './pages/Consent';
 import { AppLock, useReminder } from './lock';
 import { LoginPage, RegisterPage } from './pages/Auth';
 import { HelpPage } from './pages/Help';
@@ -28,8 +29,9 @@ function AiIndicator() {
   const { me } = useSession();
   if (!me) return null;
   const ai = me.ai;
-  const text = ai.mode === 'off' ? 'AI: off (rules)' : ai.mode === 'gemini' ? (ai.available ? 'AI: Gemini (free)' : 'AI: Gemini unavailable') : 'AI: local (not built)';
-  return <span className={`pill ${ai.available ? 'pill-on' : ''}`} title={ai.reason ?? 'AI replies are sent to Google\'s free Gemini service.'}>{text}</span>;
+  const name = ai.mode === 'gemini' ? 'Gemini (free)' : 'local model';
+  const text = ai.mode === 'off' ? 'AI: off (rules)' : `AI: ${name}${ai.available ? '' : ' unavailable'}`;
+  return <span className={`pill ${ai.available ? 'pill-on' : ''}`} title={ai.reason ?? aiDisclosure(ai.mode)}>{text}</span>;
 }
 
 function SyncIndicator() {
