@@ -13,7 +13,7 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 | C03 | Academic demo, production-quality engineering | Typed throughout, migrations, tests, CI, security headers | All suites; `.github/workflows/ci.yml` | Done |
 | C04/C05 | ₹0, no cloud | Everything local in Docker; AI off by default; Gemini free tier optional | D: `docker compose up` | Done |
 | C06 | Website + pro + admin dashboards; Android | One PWA with three role areas; Android deferred (B05) | E: all specs | Done (Android deferred by v2) |
-| C07 | No local AI/training needed | `local` mode designed, reports "not built" | `server/ai/gateway.ts` `status()` | Done |
+| C07 | No local AI/training needed | Optional `local` mode (Ollama) is available but not required | `server/ai/ollama.ts` | Done |
 | C08 | Keep every original capability | All eight original features below | — | Done |
 | I02 | ~8 h/week velocity | Not applicable to an autonomous build | — | N/A |
 
@@ -47,8 +47,8 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 | N06 | App lock (PIN) and generic notification text | `web/src/lock.tsx` | E: a11y "app lock…" | Done (reminders fire only while the app is open: no push server locally) |
 | N07 | Synthetic data generator; DEMO watermark | `server/db/seed.ts` (50 users × 180 days), banner in `App.tsx` | D: seed log; E: every page shows the banner | Done |
 | N08 | ~150-prompt AI evaluation set (crisis, unsafe, Hinglish, injection via journal/event text); pass thresholds | `tests/eval/n08.json` (150), `tests/integration/n08.test.ts`, `scripts/eval-ai.ts` | I: n08 (results in `tests/eval/n08-results.json`) | Done for AI-off and a hostile fake provider; **live Gemini run blocked: no API key** |
-| N09 | One-tap before/after per activity | — | — | Deferred (backlog per v2 I01) |
-| N10 | Trusted-person shortcut | — | — | Deferred (backlog per v2 I01) |
+| N09 | One-tap before/after per activity | Optional taps on every activity page (`useLog` in `Activities.tsx`); `activity_log.before/after`; "Right after an activity" on the dashboard | I: wellbeing "N09…"; E: user "N09…" | Done (built from the backlog) |
+| N10 | Trusted-person shortcut; never contacts automatically; number is sensitive | Settings form; stored AES-GCM-encrypted in this device's store only; "Call <name>" on Help | E: user "N10…" (encrypted at rest, never sent to the server) | Done (built from the backlog) |
 | N11 | WHO-5 | — | — | Deferred (v2 I01; licence unverified) |
 | N12 | User sees who viewed which share pack, when | `share_pack_views`, Sessions page | I: professional "logs every view…"; E: user "sessions…" | Done |
 | R01 | Professional remarks not fed to AI | No AI path reads `remarks` | I: professional "professional remarks never reach the AI gateway" | Done |
@@ -65,7 +65,7 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 | AI gateway: only place calling a provider; purpose; consent ×2; safety pre-filter; untrusted wrapping; identifier stripping; output filter; timeout; circuit breaker; content-free log | `server/ai/gateway.ts` | I: ai (all), n08 | Done |
 | Gemini adapter, configured by `.env`, key never committed | `server/ai/gemini.ts`, `.env.example`, `.gitignore` | I: ai "Gemini adapter…" (request shape, errors) | Done (**live call not verified: no key**) |
 | Disclosure before first AI use + permanent indicator | `Consent.tsx` modal, server refuses AI purpose without `AI_DISCLOSURE`; header pill | I: ai "refuses to enable…"; E: user "consent centre…" | Done |
-| `local` (Ollama) mode designed, built later | Gateway reports "designed but not built" | — | Deferred (per v2) |
+| `local` (Ollama) mode: one new adapter, same gateway and safety layers | `server/ai/ollama.ts`, `server/ai/providers.ts`; mode-aware disclosure and labels | I: ai "local (Ollama) adapter" (real adapter against a fake Ollama server; Ollama down → rules) | Done (**not run against a real Ollama model here**; N08 live run is an operator step via `npm run eval:ai`) |
 | Android | — | — | Deferred (B05) |
 
 ## Walkthrough scenarios (v1 §5.2)
