@@ -120,7 +120,7 @@ test.describe('user journey', () => {
 
     await pro.reload();
     await pro.getByRole('tab', { name: 'Share packs' }).click();
-    await expect(pro.getByText(/Booker · .* revoked by client/)).toBeVisible();
+    await expect(pro.getByText(/Booker · .* revoked by client/).first()).toBeVisible();
     await proCtx.close();
   });
 
@@ -160,6 +160,21 @@ test.describe('user journey', () => {
     await expect(page.getByText(/Breathe in · \d/)).toBeVisible();
     await page.getByRole('button', { name: 'Stop' }).click();
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  });
+
+  test('N09: one-tap mood before and after an activity feeds "What helps me"', async ({ page }) => {
+    await register(page);
+    await page.goto('/activities/thought-record');
+    await page.getByRole('group', { name: 'How do you feel right now?' }).getByLabel(/^2 of 5/).check();
+    await page.getByLabel('1. Situation: what happened?').fill('Missed the bus');
+    await page.getByLabel('2. Thought: what went through your mind?').fill('My whole day is ruined');
+    await page.getByRole('button', { name: 'Save worksheet' }).click();
+    await page.getByRole('group', { name: 'And how do you feel now?' }).getByLabel(/^4 of 5/).check();
+    await expect(page.getByRole('group', { name: 'And how do you feel now?' }).getByLabel(/^4 of 5/)).toBeChecked();
+    // Navigate in-app (no reload): the dashboard refreshes itself when the pending tap syncs.
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await page.getByRole('link', { name: /^Dashboard/ }).click();
+    await expect(page.getByText(/Guided discovery: you rated yourself/)).toContainText('2 higher');
   });
 
   test('habits and daily exercise', async ({ page }) => {

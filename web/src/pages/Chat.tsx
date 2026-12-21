@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { useSession, useSyncState } from '../session';
 import { Alert, HelpCard, Loading, Modal, Page } from '../ui';
 import { checkRisk } from '../../../shared/safety';
+import { aiDestination } from './Consent';
 
 interface Msg { id: string; role: 'user' | 'assistant' | 'help'; text: string; mode: string }
 
@@ -48,10 +49,10 @@ export function ChatPage() {
     } finally { setBusy(false); }
   };
 
-  const aiOn = me?.ai.mode === 'gemini' && me.consents.P3_chat_ai;
+  const aiOn = me?.ai.mode !== 'off' && me?.consents.P3_chat_ai;
   return (
     <Page title="Chat" actions={msgs?.length ? <button className="btn btn-small" onClick={() => setClear(true)}>Clear history</button> : undefined}>
-      <p className="ai-label"><strong>AI, not a person. Not monitored.</strong> {aiOn ? (me!.ai.available ? 'Replies come from Google\'s free Gemini service.' : `AI is unavailable: ${me!.ai.reason}`) : 'Replies use fixed rules (AI is off for chat).'} It can help you reflect, explain the app or suggest an activity. It can't diagnose, advise on medication or respond in a crisis.</p>
+      <p className="ai-label"><strong>AI, not a person. Not monitored.</strong> {aiOn ? (me!.ai.available ? `Replies come from ${aiDestination(me!.ai.mode)}.` : `AI is unavailable: ${me!.ai.reason}`) : 'Replies use fixed rules (AI is off for chat).'} It can help you reflect, explain the app or suggest an activity. It can't diagnose, advise on medication or respond in a crisis.</p>
       {localHelp && <HelpCard />}
       {err && <Alert kind="error" onClose={() => setErr('')}>{err} <Link to="/activities">Activities</Link> · <Link to="/help">Help</Link></Alert>}
       {notice && <Alert kind="warn" onClose={() => setNotice('')}>{notice}</Alert>}
@@ -59,7 +60,7 @@ export function ChatPage() {
         {!msgs ? <Loading /> : !msgs.length ? <p className="muted">Say hello, or tell me what's on your mind.</p> : msgs.map((m) => (
           m.role === 'help' ? <HelpCard key={m.id} text={m.text} /> :
           <div key={m.id} className={`bubble ${m.role}`}><span className="sr-only">{m.role === 'user' ? 'You said:' : 'Companion said:'}</span>{m.text}
-            {m.role === 'assistant' && <span className="muted small"> · {m.mode === 'gemini' ? 'AI' : 'rules'}</span>}</div>
+            {m.role === 'assistant' && <span className="muted small"> · {m.mode === 'rules' ? 'rules' : 'AI'}</span>}</div>
         ))}
         {busy && <Loading label="Writing a reply…" />}
         <div ref={end} />
