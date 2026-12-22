@@ -1,3 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('Mindful')))));
+import 'patient/app.dart';
+import 'patient/local.dart';
+import 'patient/session.dart';
+
+/// The default reaches a server on the USB-connected laptop, after `adb reverse tcp:3000 tcp:3000`.
+const _server = String.fromEnvironment('SERVER', defaultValue: 'http://localhost:3000');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final session = await PatientSession.create(_server, KeystoreVault());
+  runApp(PatientApp(session));
+  await session.load();
+}

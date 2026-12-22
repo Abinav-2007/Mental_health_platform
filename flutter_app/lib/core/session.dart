@@ -12,6 +12,9 @@ abstract class Session extends ChangeNotifier {
   SessionStatus status = SessionStatus.loading;
   Map<String, dynamic>? me;
 
+  /// Shown once on the sign-in screen, for example after deleting the account.
+  String? notice;
+
   Map<String, dynamic> get user => me!['user'];
   Map<String, dynamic> get ai => me!['ai'];
   Map<String, dynamic>? get pro => me?['pro'];

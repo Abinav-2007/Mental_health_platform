@@ -42,15 +42,21 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
       );
 }
 
+/// Eases height changes. Left out entirely for reduced motion, because AnimatedSize cannot run with a zero duration.
+class EaseSize extends StatelessWidget {
+  const EaseSize({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      reduceMotion(context) ? child : AnimatedSize(duration: motion(context), curve: motionCurve, alignment: Alignment.topCenter, child: child);
+}
+
 /// Cross-fades between states (loading, error, content) and eases the height change. Give each state its own key.
 class Swap extends StatelessWidget {
   const Swap({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-        duration: motion(context),
-        curve: motionCurve,
-        alignment: Alignment.topCenter,
+  Widget build(BuildContext context) => EaseSize(
         child: AnimatedSwitcher(
           duration: motion(context),
           switchInCurve: motionCurve,
