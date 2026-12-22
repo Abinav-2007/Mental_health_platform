@@ -29,6 +29,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.4, cache: true }
       - run: npm run build:staff
+      - run: npm run test:flutter-live
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
