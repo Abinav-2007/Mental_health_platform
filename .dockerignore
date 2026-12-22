@@ -6,3 +6,6 @@ playwright-report
 backups
 .env
 *.log
+flutter_app/build
+flutter_app/.dart_tool
+flutter_app/android
