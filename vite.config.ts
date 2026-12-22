@@ -29,7 +29,7 @@ export default defineConfig({
       workbox: {
         // The app shell, including the Help page, is precached so it works with no network (N01).
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/staff(\/|$)/],
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         runtimeCaching: [],
       },

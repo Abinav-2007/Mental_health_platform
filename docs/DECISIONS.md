@@ -30,3 +30,10 @@ Plan v2 is authoritative; Plan v1 fills in detail. Where both were silent, the s
 | D24 | Built backlog items N09 and N10 and the `local` adapter after the baseline | Small, testable here, and named in the plans. N11 (WHO-5) stays deferred: its licence is unverified. |
 | D25 | N10 trusted contact lives only in this device's encrypted store, not on the server | Plan v1 flags the number as sensitive; nothing needs it server-side. It must be re-entered on each device. |
 | D26 | `local` mode defaults to `llama3.2:3b` at `http://127.0.0.1:11434` (`host.docker.internal` from Docker) and uses Ollama's `format: json` | Fits the measured 8 GB laptop (v1 §0.2). Model choice is configurable and its quality is unmeasured. |
+| D27 | Flutter for the clients: an Android app for patients and a web app at `/staff/` for therapists and admins, from one project with two entry points | Chosen by the project owner. No patient code ships to browsers. The Express API is unchanged, because it holds the consent, safety and deletion rules. |
+| D28 | The React app stays in the repository, working and tested | Chosen by the project owner. Cost: a new feature has to be built twice. Shared wording, activities and safety rules are generated from `shared/`, and a test fails if the Dart copies are out of date. |
+| D29 | On Android, records are AES-GCM encrypted in SQLite and the key is in the Android Keystore; system backup is off | Stronger than D6: the key is not stored next to the data. |
+| D30 | The phone reaches the server over USB (`adb reverse`) or an emulator | Keeps D22: the server stays private to the laptop. |
+| D31 | Android reminders are local notifications for the next 14 days, renewed whenever the app opens | Arrive with the app closed and need no push service. They stop by themselves when the app is no longer used. |
+| D32 | Share packs in the staff app are drawn on a canvas, not selectable, and the page prints blank | Discourages copying. It does not prevent screenshots. |
+| D33 | `/staff/` has its own content security policy, which allows WebAssembly and inline styles | The Flutter engine needs both. `/` and `/api` keep the strict policy. |

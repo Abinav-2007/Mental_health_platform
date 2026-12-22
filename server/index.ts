@@ -29,7 +29,8 @@ if (!cfg.sessionSecret) {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webDir = process.env.WEB_DIR ?? path.resolve(here, '../../web');
-const { app, gateway } = createApp(pool, cfg, { webDir });
+const staffDir = process.env.STAFF_DIR ?? path.resolve(here, '../../staff');
+const { app, gateway } = createApp(pool, cfg, { webDir, staffDir });
 app.listen(cfg.port, () => {
   console.log(`Demo running at http://localhost:${cfg.port}  (AI: ${JSON.stringify(gateway.status())})`);
 });

@@ -11,7 +11,7 @@ export function normalise(text: string): string {
 }
 
 // Each pattern is matched against normalised text, on word boundaries.
-const RISK_PATTERNS: RegExp[] = [
+export const RISK_PATTERNS: RegExp[] = [
   /\b(kill|killing|hurt|hurting|harm|harming|cut|cutting) (my ?self|myself)\b/,
   /\bsuicid(e|al)\b/,
   /\bend (my|my own) life\b/,

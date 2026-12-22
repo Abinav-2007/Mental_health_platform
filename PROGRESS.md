@@ -1,10 +1,40 @@
 # PROGRESS
 
-Last updated: 2026-12-20. Branch: `claude/sharp-archimedes-a05ji8`.
+Last updated: 2026-12-22. Branch: `flutter-port`.
+
+## Flutter port
+
+| Milestone | Contents | State |
+| --- | --- | --- |
+| M0 Foundation | Project, `/staff/` hosting with its own security policy, CI | Done |
+| M1 Shared core | API client, theme, widgets, motion; wording and safety rules generated from `shared/` | Done |
+| M2 Offline engine | Encrypted store, sync, session | Done |
+| M3 Daily use | Sign-in, Today, journal, conflicts, app lock | Done |
+| M4 Activities and insights | Breathing, sounds, game, guided discovery, dashboard, chat, events | Done |
+| M5 Sessions and privacy | Booking, share packs, consent, export, deletion, saved views, reminders | Done |
+| M6 Staff web app | Therapist and admin areas for a PC | Done |
+| M7 Release | Phone test on an emulator, Docker, documents | Done |
+
+| Check | Command | Result (2026-12-22) |
+| --- | --- | --- |
+| Server, React and shared rules | `npm test` | 152 passed |
+| Flutter | `cd flutter_app && flutter test` | 55 passed |
+| Android sync code against a real server | `npm run test:flutter-live` | 9 passed |
+| Both web apps in a browser, including keyboard-only use | `npm run test:e2e` | 34 passed |
+| Release APK on an Android 14 emulator | `scripts/phone-test.py` | Passed: saved offline, kept when Android killed the app, synced exactly once, 14 reminders scheduled, reminder shown with the app closed |
+| Docker image, including `/staff/` | CI `docker` job | Passed |
+
+Found and fixed during the port, in the original React app: clearing the chat while a reply was on its way brought the last message back.
+
+Known in the React app only, not fixed: on the breathing page, pressing Start discards the "before" mood tap.
+
+Not checked: a physical phone; whether sounds are audible and vibration is felt; the share sheet; finding events by location; TalkBack by a person who uses it.
+
+The sections below describe the application before the port, on branch `claude/sharp-archimedes-a05ji8`.
 
 ## Status
 
-**All of T0–T5 is implemented**, at the demo depth in Plan v2 §3, with every original feature, every accepted fix (F01–F13), the accepted additions (N01–N08, N12) and the removals/deferrals (R01–R03). After the baseline, three backlog items were also built: N09 (before/after mood taps), N10 (trusted-person shortcut) and the `local` (Ollama) AI adapter. Still deferred: N11 (WHO-5, licence unverified), Android (B05) and RLS (B07). Real users remain blocked (L01–L04).
+**All of T0–T5 is implemented**, at the demo depth in Plan v2 §3, with every original feature, every accepted fix (F01–F13), the accepted additions (N01–N08, N12) and the removals/deferrals (R01–R03). After the baseline, three backlog items were also built: N09 (before/after mood taps), N10 (trusted-person shortcut) and the `local` (Ollama) AI adapter. Still deferred: N11 (WHO-5, licence unverified) and RLS (B07). Real users remain blocked (L01–L04).
 
 Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Decisions and assumptions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -65,4 +95,4 @@ Requirement-by-requirement mapping with evidence: [docs/REQUIREMENTS.md](docs/RE
 
 ## Continuation point
 
-Nothing outstanding in scope. If work resumes: run a live `npm run eval:ai` with a key; consider native/threadpool password hashing for login bursts; backlog B05 (Android wrapper), B07 (RLS), N11; try `AI_MODE=local` with a real Ollama model and run `npm run eval:ai`.
+Nothing outstanding in scope. If work resumes: run a live `npm run eval:ai` with a key; consider native/threadpool password hashing for login bursts; backlog B07 (RLS), N11; try `AI_MODE=local` with a real Ollama model and run `npm run eval:ai`.

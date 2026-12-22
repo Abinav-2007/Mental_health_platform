@@ -11,6 +11,7 @@
     "dev:server": "tsx watch server/index.ts",
     "dev:web": "vite",
     "build": "tsc -p tsconfig.web.json && tsc -p tsconfig.json && vite build && tsc -p tsconfig.server.json && cp -r server/db/migrations dist/server/server/db/",
+    "build:staff": "cd flutter_app && flutter build web -t lib/main_staff.dart --base-href /staff/ --no-web-resources-cdn -o ../dist/staff",
     "start": "node dist/server/server/index.js",
     "migrate": "tsx server/db/migrate.ts",
     "seed": "tsx server/db/seed.ts",
@@ -19,6 +20,8 @@
     "test:e2e": "playwright test --trace off",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json",
     "eval:ai": "tsx scripts/eval-ai.ts",
+    "flutter:shared": "tsx scripts/flutter-shared.ts",
+    "test:flutter-live": "scripts/flutter-live.sh",
     "load:check": "tsx scripts/load-check.ts"
   },
   "dependencies": {
