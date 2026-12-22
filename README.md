@@ -1,72 +1,134 @@
 # Mindful (DEMO)
 
-A local, synthetic-data demonstration of a wellness companion for adults in India, built to the Plan v2 baseline (Option A: one TypeScript app, PostgreSQL, offline-first PWA, AI gateway with `off` / `gemini` / `local` modes).
+A local, offline-first wellness companion for adults in India, demonstrated entirely on synthetic data. It is one TypeScript application (Express API and React PWA) backed by PostgreSQL, with an optional AI layer that is off by default.
 
-**This is a demo, not a service.** Every account and record is synthetic and labelled DEMO. Nobody monitors it. Real users stay blocked until clinical, legal and security review (L01–L04) has happened. In an emergency call 112; for mental-health support call Tele-MANAS 14416.
+> **This is a demo, not a service.** Every account and record is synthetic and labelled DEMO. It is not a medical service and nobody monitors it. Real use is blocked until clinical, legal and security review has happened. In an emergency call 112; for mental-health support call Tele-MANAS on 14416.
 
-## Start it
+## Contents
 
-Requirements: Docker with Compose v2. Nothing else; ₹0; no cloud.
+- [Features](#features)
+- [Technology](#technology)
+- [Quick start](#quick-start)
+- [Demo accounts](#demo-accounts)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Testing](#testing)
+- [Data management](#data-management)
+- [Project structure](#project-structure)
+- [Status and limitations](#status-and-limitations)
+- [Documentation](#documentation)
+
+## Features
+
+### For users
+
+| Area | What it does |
+| --- | --- |
+| Check-in | Short adaptive daily check-in, daily exercise and habit ticks |
+| Journal | Offline-first entries with conflict handling; optional, correctable reflection per entry |
+| Activities | Breathing, sounds, focus game and thought record, with optional before and after mood taps |
+| Chat | Scoped companion; a fixed-rule risk check runs first and shows a help card when needed |
+| Dashboard | Weekly report, "what helps me" and a quote that is gentle on hard days |
+| Events | Curated local events, filtered by city or rounded location on the device |
+| Sessions | Request-based booking; frozen, expiring and revocable share packs; view log |
+| Privacy | Consent centre, "About me" editing, JSON and PDF export, account deletion, app lock (PIN) |
+| Help | Always available, including offline, with an optional trusted-person shortcut stored only on the device |
+
+### For professionals and administrators
+
+| Role | What it does |
+| --- | --- |
+| Professional | Manage availability and bookings, read active share packs, write shared remarks and private notes |
+| Admin | Verify professionals and manage events and content; never receives user content |
+
+## Technology
+
+| Layer | Choice |
+| --- | --- |
+| Language | TypeScript (Node.js 22 or later) |
+| Server | Express 5, Zod, express-session, Helmet |
+| Database | PostgreSQL 16 |
+| Web | React 19, React Router, Vite, installable PWA with encrypted IndexedDB |
+| AI (optional) | Google Gemini or a local Ollama model, behind a single gateway |
+| Testing | Vitest, Supertest, Playwright, axe |
+| Delivery | Docker Compose, GitHub Actions |
+
+## Quick start
+
+Requirement: Docker with Compose v2.
 
 ```bash
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>. The first start creates the database, applies migrations and loads the synthetic demo data (about 10 seconds). Later starts keep all data (stored in the `pgdata` Docker volume). The port is bound to `127.0.0.1` only.
+Open <http://localhost:3000>. The first start creates the database, applies migrations and loads the demo data. Later starts keep all data in the `pgdata` volume. The port is bound to `127.0.0.1` only.
 
-Stop with `Ctrl+C`, or `docker compose down` (data is kept).
+To stop, press `Ctrl+C` or run the command below. Data is kept.
 
-### Demo accounts (synthetic)
+```bash
+docker compose down
+```
 
-| Role | Email | Password |
+## Demo accounts
+
+All accounts are synthetic. New users and professionals can also register from the sign-in page.
+
+| Role | Email | Password | Notes |
+| --- | --- | --- | --- |
+| User | `asha@demo.local` | `DemoUser#2026` | Rich history, a worsening last week, a past session and a share pack |
+| User | `ravi@demo.local` | `DemoUser#2026` | For cross-account checks |
+| Professional | `dr.meera@demo.local` | `DemoPro#2026` | Verified clinical psychologist |
+| Admin | `admin@demo.local` | `DemoAdmin#2026` | |
+| Professionals | `dr.arjun@demo.local`, `neha.counsel@demo.local`, `pending.pro@demo.local` | `Synthetic#2026` | |
+| Users | `synthetic01@demo.local` to `synthetic48@demo.local` | `Synthetic#2026` | |
+
+A guided demonstration is in [docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md).
+
+## Configuration
+
+All settings are optional. For Docker, put them in a `.env` file next to `docker-compose.yml`; see [.env.example](.env.example).
+
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| User (rich history, a worsening last week, a past session and a share pack) | `asha@demo.local` | `DemoUser#2026` |
-| Second user (for cross-account checks) | `ravi@demo.local` | `DemoUser#2026` |
-| Professional (verified clinical psychologist) | `dr.meera@demo.local` | `DemoPro#2026` |
-| Admin | `admin@demo.local` | `DemoAdmin#2026` |
-| Other professionals and 48 synthetic users | `dr.arjun@demo.local`, `neha.counsel@demo.local`, `pending.pro@demo.local`, `synthetic01@demo.local` … `synthetic48@demo.local` | `Synthetic#2026` |
+| `AI_MODE` | `off` | `off` (fixed rules only), `gemini` or `local` |
+| `GEMINI_API_KEY` | empty | Key from Google AI Studio |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model |
+| `OLLAMA_URL` | see below | Ollama address |
+| `OLLAMA_MODEL` | `llama3.2:3b` | Ollama model |
+| `SESSION_SECRET` | generated | At least 32 characters; generated and stored in the database if empty |
 
-You can also register new users and professionals from the sign-in page.
+`OLLAMA_URL` defaults to `http://host.docker.internal:11434` under Docker and `http://127.0.0.1:11434` otherwise.
 
-The full click-by-click demonstration is in [docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md).
+The following apply only when running without Docker.
 
-### Destructive commands (never run by normal startup)
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgres://mh:mh@127.0.0.1:5433/mh` | PostgreSQL connection |
+| `PORT` | `3000` | HTTP port |
+| `AI_TIMEOUT_MS` | `10000` | Time before an AI call falls back to rules |
+| `SECURE_COOKIES` | `false` | Set to `true` when served over HTTPS |
 
-```bash
-scripts/reset-demo.sh --yes
-```
-Wipes the demo database and re-creates the synthetic data.
+### AI modes
 
-```bash
-scripts/backup.sh
-```
-Writes a logical backup to `backups/` (safe).
+Every feature works with AI off. Each user must also opt in per purpose in the consent centre.
 
-```bash
-scripts/restore.sh backups/<file>.sql --yes
-```
-Replaces all current data with the backup.
+**Gemini.** Set `AI_MODE=gemini` and `GEMINI_API_KEY`. Use synthetic data only: the terms of the unpaid tier may let Google use inputs. Without a key the app reports that Gemini is not configured and continues on rules.
 
-## AI configuration
-
-AI is **off** by default: every feature works with fixed rules (AI-off mode, N05). To try Google's Gemini free tier, create a `.env` file next to `docker-compose.yml` (see `.env.example`):
-
-```
-AI_MODE=gemini
-GEMINI_API_KEY=your-key-from-google-ai-studio
-```
-
-Then run `docker compose up` again. The app shows a disclosure before first AI use and a permanent "AI: Gemini (free)" indicator. Each user must still opt in per purpose in the consent centre. **Use synthetic data only:** the unpaid tier's terms may let Google use inputs. Without a key, the app says "Gemini is not configured" and keeps working on rules. Before relying on a key, run the N08 evaluation set against it:
+**Local.** Install [Ollama](https://ollama.com), pull the model and set `AI_MODE=local`. No data is sent to the internet.
 
 ```bash
-AI_MODE=gemini GEMINI_API_KEY=... DATABASE_URL=postgres://... npm run eval:ai
+ollama pull llama3.2:3b
 ```
 
-To keep everything on the laptop instead, install [Ollama](https://ollama.com), run `ollama pull llama3.2:3b`, and set `AI_MODE=local` in `.env` (Docker reaches Ollama at `host.docker.internal`; override with `OLLAMA_URL` / `OLLAMA_MODEL`). Nothing is sent to the internet in this mode. Small local models are not reliable for safety, so the fixed safety rules still run first and the output filter last; run `npm run eval:ai` with `AI_MODE=local` before relying on a model.
+In both modes the fixed safety rules run before the model and an output filter runs after it. Run the evaluation set against a provider before relying on it (this needs a reachable database):
 
-## Develop and test without Docker
+```bash
+AI_MODE=local npm run eval:ai
+```
 
-Requires Node 22 and a PostgreSQL 16 server.
+## Development
+
+Requirements: Node.js 22 or later and a PostgreSQL 16 server.
 
 ```bash
 npm ci
@@ -76,31 +138,87 @@ npm ci
 export DATABASE_URL=postgres://mh:mh@127.0.0.1:5433/mh
 ```
 
+Production build and start:
+
 ```bash
 npm run build && npm start
 ```
 
-Or run `npm run dev:server` and `npm run dev:web` (Vite on :5173, proxying `/api`).
-
-Tests (unit and integration use the `mh_test` database, end-to-end uses `mh_e2e`; both are wiped and re-seeded by the tests):
+For live reload, run these in two terminals. Vite serves on port 5173 and proxies `/api` to port 3000.
 
 ```bash
-npm test
+npm run dev:server
 ```
 
 ```bash
-npm run test:e2e
+npm run dev:web
 ```
 
-Other checks: `npm run typecheck`, `npm run load:check` (50 concurrent synthetic users against `BASE_URL`, default `http://localhost:3000`), and `npx tsx scripts/walkthrough-smoke.ts` (drives the core walkthrough in a real browser against a running demo).
+## Testing
 
-## Layout
+Create the two test databases once. The tests wipe and re-seed them.
 
-| Path | What |
+```bash
+psql postgres://mh:mh@127.0.0.1:5433/mh -c "create database mh_test" -c "create database mh_e2e"
+```
+
+| Command | What it runs |
 | --- | --- |
-| `server/` | Express API: `authz.ts` (all authorization), `consent.ts` (ledger), `lineage.ts` (derived-data deletion), `ai/` (gateway, Gemini adapter, rules), `routes/`, `db/` (migrations, seed, reset) |
-| `shared/` | Code used by server and browser: safety pre-filter, wording rules, schemas, help content, geo |
-| `web/` | React PWA: `local.ts` (encrypted IndexedDB + outbox), `sync.ts` (sync engine), `session.tsx`, `lock.tsx`, `pages/` |
-| `tests/` | `unit/`, `integration/` (real Postgres), `e2e/` (Playwright), `eval/` (N08 set and results) |
-| `docs/` | Requirements checklist, decisions, threat model, security self-review, walkthrough |
-| `PROGRESS.md` | Status, test results and known limitations |
+| `npm run typecheck` | Type check for web, server and tests |
+| `npm test` | Unit and integration tests, including the safety evaluation set |
+| `npm run build && npm run test:e2e` | End-to-end and accessibility tests |
+| `npm run load:check` | 50 concurrent synthetic users against `BASE_URL` (default `http://localhost:3000`) |
+| `npx tsx scripts/walkthrough-smoke.ts` | Core walkthrough in a real browser against a running demo |
+
+The end-to-end and smoke tests need Playwright's Chromium:
+
+```bash
+npx playwright install chromium
+```
+
+Continuous integration runs the build, unit, integration and end-to-end tests on every push and pull request.
+
+## Data management
+
+| Command | Effect |
+| --- | --- |
+| `scripts/backup.sh` | Writes a backup to `backups/`; safe |
+| `scripts/restore.sh backups/<file>.sql --yes` | **Destructive:** replaces all data with the backup |
+| `scripts/reset-demo.sh --yes` | **Destructive:** wipes the database and re-creates the demo data |
+
+These scripts act on the Docker deployment. Normal startup never deletes data.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `server/` | Express API: authorization, consent ledger, derived-data deletion, routes |
+| `server/ai/` | AI gateway, Gemini and Ollama adapters, rules |
+| `server/db/` | Migrations, seed and reset |
+| `shared/` | Safety pre-filter, wording rules, schemas, help content and geography, used by server and browser |
+| `web/` | React PWA: encrypted local store, sync engine, app lock and pages |
+| `tests/` | `unit/`, `integration/`, `e2e/` and `eval/` |
+| `scripts/` | Backup, restore, reset, evaluation, load and smoke scripts |
+| `docs/` | Requirements, decisions, threat model, security review and walkthrough |
+
+## Status and limitations
+
+The planned demo scope is implemented. The WHO-5 questionnaire, an Android app and database row-level security are deferred. Test results are recorded in [PROGRESS.md](PROGRESS.md).
+
+- Live Gemini calls and a real Ollama model have not been verified; both adapters are tested against fakes.
+- Operators with database access can read content; privacy relies on application rules, not server-side encryption.
+- Rule-based crisis detection misses much indirect phrasing. The Help button is always visible.
+- Reminders work only while the app is open.
+- There is no password reset.
+- Helpline numbers, thresholds and crisis wording need professional review before any release.
+
+## Documentation
+
+| Document | Subject |
+| --- | --- |
+| [Requirements](docs/REQUIREMENTS.md) | Requirement-by-requirement status and evidence |
+| [Decisions](docs/DECISIONS.md) | Design decisions and assumptions |
+| [Threat model](docs/THREAT_MODEL.md) | Threats and mitigations |
+| [Security review](docs/SECURITY_REVIEW.md) | Security self-review |
+| [Demo walkthrough](docs/DEMO_WALKTHROUGH.md) | Click-by-click demonstration |
+| [Progress](PROGRESS.md) | Status, test results and known limitations |
