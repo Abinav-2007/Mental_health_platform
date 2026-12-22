@@ -4,7 +4,7 @@ Sign in, set a reminder, lose the connection, write, have Android kill the app, 
 then the reminder arrives with the app closed. Changes the device clock, so use an emulator, not your own phone.
 Needs: adb, `pip install uiautomator2==3.15.2`, a freshly seeded server on port 3000.  Usage: phone-test.py <apk> <screenshot folder>
 """
-import json, os, re, subprocess, sys, time, urllib.request
+import datetime, json, os, re, subprocess, sys, time, urllib.request
 import xml.etree.ElementTree as ET
 
 import uiautomator2 as u2
@@ -41,7 +41,12 @@ def find(pattern, timeout=20, scroll=False, clickable=False):
     matches = re.match if clickable else re.search
     end = time.time() + timeout
     while time.time() < end:
-        hits = [n for n in nodes() if matches(pattern, n[0]) and n[2][3] > n[2][1] and (n[3] or not clickable)]
+        seen = nodes()
+        # A slow emulator's own apps can freeze and cover ours with a dialog. A freeze of ours must fail the test.
+        if any(re.search("isn't responding", n[0]) and 'Mindful' not in n[0] for n in seen):
+            d(text='Wait').click_exists(timeout=2)
+            continue
+        hits = [n for n in seen if matches(pattern, n[0]) and n[2][3] > n[2][1] and (n[3] or not clickable)]
         if hits:
             return min(hits, key=lambda n: (n[2][2] - n[2][0]) * (n[2][3] - n[2][1]))
         if scroll:
@@ -115,8 +120,6 @@ step('install and sign in')
 adb('install', '-r', APK)
 adb('reverse', 'tcp:3000', 'tcp:3000')
 adb('logcat', '-c')
-# A slow emulator's own apps can freeze and cover ours with a dialog. Crashes and freezes of ours are checked at the end.
-adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 d = u2.connect()
 start()
 find('Email', timeout=60)
@@ -198,7 +201,8 @@ adb('root')
 adb('wait-for-device')
 time.sleep(2)
 adb('shell', 'settings', 'put', 'global', 'auto_time', '0')
-adb('shell', "date $(date -d '+1 day' +%m%d)2130$(date -d '+1 day' +%Y).00 && am broadcast -a android.intent.action.TIME_SET")
+tomorrow = datetime.date.fromisoformat(adb('shell', 'date', '+%F').strip()) + datetime.timedelta(days=1)
+adb('shell', f"date {tomorrow:%m%d}2130{tomorrow:%Y}.00 && am broadcast -a android.intent.action.TIME_SET")
 end = time.time() + 60
 while 'Time for your check-in' not in adb('shell', 'dumpsys notification --noredact'):
     assert time.time() < end, 'no reminder appeared'
