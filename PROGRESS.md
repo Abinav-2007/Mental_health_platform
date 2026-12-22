@@ -13,7 +13,7 @@ Last updated: 2026-12-22. Branch: `flutter-port`.
 | M4 Activities and insights | Breathing, sounds, game, guided discovery, dashboard, chat, events | Done |
 | M5 Sessions and privacy | Booking, share packs, consent, export, deletion, saved views, reminders | Done |
 | M6 Staff web app | Therapist and admin areas for a PC | Done |
-| M7 Release | Phone test on an emulator, Docker, documents | In progress: the phone test has not passed yet |
+| M7 Release | Phone test on an emulator, Docker, documents | Done |
 
 | Check | Command | Result (2026-12-22) |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Last updated: 2026-12-22. Branch: `flutter-port`.
 | Flutter | `cd flutter_app && flutter test` | 55 passed |
 | Android sync code against a real server | `npm run test:flutter-live` | 9 passed |
 | Both web apps in a browser, including keyboard-only use | `npm run test:e2e` | 34 passed |
-| Release APK on an Android 14 emulator | `scripts/phone-test.py` | Not passed yet. Working so far: install, sign-in, sync, every screen, 14 reminders scheduled, saving offline |
+| Release APK on an Android 14 emulator | `scripts/phone-test.py` | Passed: saved offline, kept when Android killed the app, synced exactly once, 14 reminders scheduled, reminder shown with the app closed |
 | Docker image, including `/staff/` | CI `docker` job | Passed |
 
 Found and fixed during the port, in the original React app: clearing the chat while a reply was on its way brought the last message back.
