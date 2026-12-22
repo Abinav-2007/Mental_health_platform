@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'session.dart';
 import 'shared.dart';
 import 'theme.dart';
 import 'ui.dart';
 
 /// Always reachable, including offline and signed out (N01). No AI, no network, no person on duty needed.
 class HelpPage extends StatelessWidget {
-  const HelpPage({super.key, this.trusted});
-
-  /// The patient's own trusted person, when they have set one.
-  final Widget? trusted;
+  const HelpPage({super.key});
   @override
   Widget build(BuildContext context) => AppPage(title: 'Help', children: [
         SectionCard(title: "If you're in danger or thinking about harming yourself", color: Palette.errBg, children: [
@@ -18,7 +16,7 @@ class HelpPage extends StatelessWidget {
             TextSpan(text: ' and nobody here can respond in an emergency.'),
           ])),
           const SizedBox(height: 8),
-          ?trusted,
+          ?Session.of(context).helpExtra,
           const HelpLineList(),
         ]),
         const SectionCard(title: 'Other things that can help', children: [
@@ -34,12 +32,11 @@ class HelpPage extends StatelessWidget {
 }
 
 class HelpButton extends StatelessWidget {
-  const HelpButton({super.key, this.trusted});
-  final Widget? trusted;
+  const HelpButton({super.key});
   @override
   Widget build(BuildContext context) => FilledButton(
         style: FilledButton.styleFrom(backgroundColor: Palette.help, padding: const EdgeInsets.symmetric(horizontal: 16)),
-        onPressed: () => push(context, HelpPage(trusted: trusted)),
+        onPressed: () => push(context, const HelpPage()),
         child: Semantics(label: 'Help: who to contact now', excludeSemantics: true, child: const Text('Help')),
       );
 }

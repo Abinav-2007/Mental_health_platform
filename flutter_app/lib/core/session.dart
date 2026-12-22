@@ -35,6 +35,9 @@ abstract class Session extends ChangeNotifier {
   Future<Map<String, dynamic>?> readView(String key) async => null;
   Future<void> saveView(String key, Map<String, dynamic> data) async {}
 
+  /// Shown first on the Help page: the patient's own trusted person.
+  Widget? get helpExtra => null;
+
   static T of<T extends Session>(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SessionScope>()!.notifier! as T;
 }

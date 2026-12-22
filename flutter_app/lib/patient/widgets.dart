@@ -63,3 +63,16 @@ class _LocalState<T> extends State<Local<T>> {
 }
 
 String savedText(SyncEngine sync, [String what = 'Saved']) => sync.online ? '$what.' : '$what on this device. It will sync when you are back online.';
+
+/// One tap to call a person the user chose (N10). Kept on this phone only; the app never contacts them.
+class TrustedCall extends StatelessWidget {
+  const TrustedCall({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = patientOf(context);
+    if (s.sync == null) return const SizedBox.shrink();
+    return Local((store) => store.meta('trusted_contact'), (context, c) => c == null
+        ? const SizedBox.shrink()
+        : CallRow(label: 'Call ${c['name']}', tel: 'tel:${(c['phone'] as String).replaceAll(RegExp(r'[^\d+]'), '')}', note: 'Your trusted person. The app never contacts them for you.'));
+  }
+}

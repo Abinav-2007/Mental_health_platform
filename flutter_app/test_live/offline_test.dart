@@ -193,4 +193,31 @@ void main() {
     expect(p.session.status, SessionStatus.signedOut);
     expect(p.vault.values['cookie'], isNull);
   });
+
+  test('a therapist sees a shared entry until it is revoked, and deleting the account wipes the phone', () async {
+    final p = await phone();
+    await p.register();
+    final id = newId();
+    await p.journal(id, 'shared words');
+    await p.journal(newId(), 'private words');
+    await p.settled();
+    final api = p.session.api;
+    final pro = Api(server, onCookie: (_) async {});
+    await pro.call('/auth/login', method: 'POST', body: {'email': 'dr.meera@demo.local', 'password': 'DemoPro#2026'});
+    final meera = ((await api.call('/pros'))['pros'] as List).firstWhere((x) => x['display_name'].contains('Meera'));
+    await api.call('/bookings', method: 'POST', body: {'slot_id': meera['slots'][0]['id']});
+    final booking = ((await api.call('/bookings'))['bookings'] as List).single;
+    await api.call('/consents', method: 'POST', body: {'purpose': 'P4_sharing', 'granted': true});
+    await api.call('/share-packs', method: 'POST', body: {'booking_id': booking['id'], 'date_from': addDays(todayLocal(), -13), 'date_to': addDays(todayLocal(), 1), 'sections': ['journal'], 'journal_ids': [id], 'expires_days_after_session': 7});
+    final pack = ((await api.call('/share-packs'))['packs'] as List).single['id'];
+    final seen = '${await pro.call('/pro/share-packs/$pack')}';
+    expect(seen, contains('shared words'));
+    expect(seen, isNot(contains('private words')));
+    await api.call('/share-packs/$pack/revoke', method: 'POST');
+    await expectLater(pro.call('/pro/share-packs/$pack'), throwsA(isA<ApiError>()));
+    await api.call('/account', method: 'DELETE', body: {'password': 'password-123456', 'confirm': 'DELETE'});
+    await p.session.signOut();
+    expect(Directory(p.dir).listSync(), isEmpty);
+    expect(p.vault.values.keys, isNot(anyElement(startsWith('key.'))));
+  });
 }

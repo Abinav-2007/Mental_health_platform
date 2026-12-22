@@ -43,8 +43,11 @@ typedef RemoteBuilder = List<Widget> Function(BuildContext context, Map<String, 
 /// Loads a server view and rebuilds when it changes, when [version] changes, or when the connection returns.
 /// With a [cacheKey] the last loaded copy is shown first, and stays readable offline.
 class Remote extends StatefulWidget {
-  const Remote(this.path, {super.key, required this.builder, this.cacheKey, this.version = 0, this.offline = 'This needs a connection.', this.quiet = false});
+  const Remote(this.path, {super.key, this.also = const [], required this.builder, this.cacheKey, this.version = 0, this.offline = 'This needs a connection.', this.quiet = false});
   final String path;
+
+  /// Further paths loaded with it; their fields are merged into one result.
+  final List<String> also;
   final RemoteBuilder builder;
   final String? cacheKey;
   final int version;
@@ -118,7 +121,7 @@ class RemoteState extends State<Remote> {
   Future<void> reload() async {
     final request = ++_request;
     try {
-      final data = await _session.api.call(widget.path);
+      final data = {for (final r in await Future.wait([widget.path, ...widget.also].map(_session.api.call))) ...r};
       if (!mounted || request != _request) return;
       setState(() {
         _data = data;
