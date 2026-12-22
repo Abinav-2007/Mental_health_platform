@@ -92,10 +92,11 @@ def start():
 def kill():
     """As Android does to reclaim memory. A force-stop would also cancel alarms, which a real kill does not."""
     d.press('home')
-    time.sleep(2)
-    adb('shell', 'am', 'kill', PKG)
-    time.sleep(1)
-    assert not adb('shell', 'pidof', PKG, check=False).strip(), 'the app is still running'
+    end = time.time() + 40
+    while adb('shell', 'pidof', PKG, check=False).strip():
+        assert time.time() < end, 'the app is still running'
+        time.sleep(2)  # Android refuses until the app has finished going to the background
+        adb('shell', 'am', 'kill', PKG)
 
 
 def alarms():
@@ -142,6 +143,8 @@ shot('12-settings')
 tap('Turn on reminder', scroll=True)
 tap('OK$')
 tap('Allow$')
+if any(n[0] == 'Allow' for n in nodes()):  # tapped while the dialog was still sliding in
+    tap('Allow$')
 find('Reminder set for', timeout=20)
 shot('13-reminder')
 count = alarms()
