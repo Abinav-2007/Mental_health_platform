@@ -21,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.json",
     "eval:ai": "tsx scripts/eval-ai.ts",
     "flutter:shared": "tsx scripts/flutter-shared.ts",
+    "test:flutter-live": "scripts/flutter-live.sh",
     "load:check": "tsx scripts/load-check.ts"
   },
   "dependencies": {
