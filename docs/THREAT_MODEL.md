@@ -1,6 +1,6 @@
 # Threat model (v1.0 local demo)
 
-Scope: one laptop running Docker Compose (app + PostgreSQL), browsers on the same laptop, optional calls to Google's Gemini API. Data is synthetic. This model exists so the design can move toward real use later; it is not a substitute for L04.
+Scope: one laptop running Docker Compose (app + PostgreSQL), browsers on the same laptop, an Android phone connected to it by USB, optional calls to Google's Gemini API. Data is synthetic. This model exists so the design can move toward real use later; it is not a substitute for L04.
 
 ## Assets
 
@@ -36,9 +36,15 @@ Journal entries, check-ins, chat, thought records, About me items, reflections (
 | Data left behind after deletion | FK cascades, lineage cleanup, tombstones; ledger deletable only within account deletion; backup retention disclosed | I: data-rights |
 | Shared device | Per-user local DB, encrypted at rest; key removed at sign-out; app lock PIN; generic notifications | E: offline W7, a11y app lock |
 | Offline sign-out leaves live session | Pending-logout flag completed before reuse | E: offline |
+| Lost or stolen phone | Records AES-GCM encrypted, key in the Android Keystore; optional app PIN; no system backup; reminders never say anything personal | F: local, privacy |
+| Phone data left after sign-out or account deletion | Key dropped first, then the database, saved views, reminders and export files | F: privacy; L: offline |
+| Location sent from the phone | Approximate location only, used to filter events on the phone | F: insights |
+| Staff copy or print a share pack | Text is not selectable; the page prints blank. Screenshots remain possible | Code review |
 | Network exposure of the demo | Compose binds `127.0.0.1` only | `docker-compose.yml` |
 | Secrets in git | `.env` ignored; no keys in code; session secret generated | `.gitignore` |
 
+`F` = `flutter_app/test`, `L` = `flutter_app/test_live`.
+
 ## Residual risks
 
-Operator can read content (no server-side encryption); browser-held key while signed in; indirect crisis phrasing; free-tier AI terms; synthetic professional verification; no independent review.
+The Android app can be screenshotted, and appears in the recent-apps view; the APK is signed with a debug key; plain HTTP between phone and laptop is private only because it travels over USB. Operator can read content (no server-side encryption); browser-held key while signed in; indirect crisis phrasing; free-tier AI terms; synthetic professional verification; no independent review.
