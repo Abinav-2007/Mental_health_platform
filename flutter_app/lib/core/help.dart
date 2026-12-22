@@ -9,7 +9,7 @@ import 'ui.dart';
 class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
   @override
-  Widget build(BuildContext context) => AppPage(title: 'Help', children: [
+  Widget build(BuildContext context) => AppPage(title: 'Help', help: false, children: [
         SectionCard(title: "If you're in danger or thinking about harming yourself", color: Palette.errBg, children: [
           const Text.rich(TextSpan(text: 'Please contact a person now. ', children: [
             TextSpan(text: 'This app is not monitored', style: TextStyle(fontWeight: FontWeight.w700)),
