@@ -17,7 +17,7 @@ import { proRoutes, userProRoutes } from './routes/professionals.js';
 import { adminRoutes, dataRequestRoutes, publicRoutes } from './routes/admin.js';
 import { accountRoutes } from './routes/account.js';
 
-export interface AppOptions { provider?: Provider | null; webDir?: string; loginLimit?: number }
+export interface AppOptions { provider?: Provider | null; webDir?: string; staffDir?: string; loginLimit?: number }
 
 export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   const provider = opts.provider !== undefined ? opts.provider : makeProvider(cfg);
@@ -25,14 +25,13 @@ export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', false);
+  const csp = {
+    defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'", 'data:'],
+    connectSrc: ["'self'"], workerSrc: ["'self'"], manifestSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"],
+    upgradeInsecureRequests: null,
+  };
   app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'"], workerSrc: ["'self'"], manifestSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"],
-        upgradeInsecureRequests: null,
-      },
-    },
+    contentSecurityPolicy: { directives: csp },
     strictTransportSecurity: cfg.secureCookies,
   }));
   app.use(express.json({ limit: '1mb' }));
@@ -80,6 +79,15 @@ export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   app.use('/api', wellbeingRoutes(pool, gateway));
   app.use('/api', journalRoutes(pool, gateway));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
+
+  // Flutter web app for professionals and admins. Its engine needs WebAssembly and inline styles, on this path only.
+  const staffDir = opts.staffDir;
+  if (staffDir && existsSync(staffDir)) {
+    app.use('/staff',
+      helmet.contentSecurityPolicy({ directives: { ...csp, scriptSrc: ["'self'", "'wasm-unsafe-eval'"], styleSrc: ["'self'", "'unsafe-inline'"] } }),
+      express.static(staffDir, { setHeaders: (res) => { res.set('Cache-Control', 'no-cache'); } }), // file names are not hashed
+      (_req, res) => { res.status(404).end(); });
+  }
 
   const webDir = opts.webDir;
   if (webDir && existsSync(webDir)) {
