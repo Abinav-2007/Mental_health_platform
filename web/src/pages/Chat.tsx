@@ -51,7 +51,7 @@ export function ChatPage() {
 
   const aiOn = me?.ai.mode !== 'off' && me?.consents.P3_chat_ai;
   return (
-    <Page title="Chat" actions={msgs?.length ? <button className="btn btn-small" onClick={() => setClear(true)}>Clear history</button> : undefined}>
+    <Page title="Chat" actions={msgs?.length ? <button className="btn btn-small" disabled={busy} onClick={() => setClear(true)}>Clear history</button> : undefined}>
       <p className="ai-label"><strong>AI, not a person. Not monitored.</strong> {aiOn ? (me!.ai.available ? `Replies come from ${aiDestination(me!.ai.mode)}.` : `AI is unavailable: ${me!.ai.reason}`) : 'Replies use fixed rules (AI is off for chat).'} It can help you reflect, explain the app or suggest an activity. It can't diagnose, advise on medication or respond in a crisis.</p>
       {localHelp && <HelpCard />}
       {err && <Alert kind="error" onClose={() => setErr('')}>{err} <Link to="/activities">Activities</Link> · <Link to="/help">Help</Link></Alert>}
