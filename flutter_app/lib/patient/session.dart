@@ -2,22 +2,32 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart';
+
 import '../core/api.dart';
 import '../core/session.dart';
+import '../core/shared.dart';
 import 'local.dart';
+import 'reminders.dart';
+import 'settings.dart';
 import 'sync.dart';
+import 'widgets.dart';
 
 class PatientSession extends Session {
-  PatientSession(super.api, this.vault, {this.dbDir}) {
+  PatientSession(super.api, this.vault, {this.dbDir, this.reminders, this.onSignedOut}) {
     api.onUnauthorized = () => unawaited(_expire());
     api.online.addListener(_onlineChanged);
   }
 
   static Future<PatientSession> create(String server, Vault vault) async => PatientSession(
-      Api(server, cookie: await vault.read('cookie'), onCookie: (c) => vault.write('cookie', c)), vault);
+      Api(server, cookie: await vault.read('cookie'), onCookie: (c) => vault.write('cookie', c)), vault, reminders: Reminders(), onSignedOut: clearExports);
 
   final Vault vault;
   final String? dbDir;
+  final Reminders? reminders;
+
+  /// Clears what lives outside the store.
+  final Future<void> Function()? onSignedOut;
   LocalStore? store;
   SyncEngine? sync;
 
@@ -87,10 +97,12 @@ class PatientSession extends Session {
       store = await LocalStore.open(id, vault, rawKey: key, dir: dbDir);
       if (store == null) return false;
       sync = SyncEngine(store!, api);
+      sync!.addListener(remind);
       unawaited(sync!.start());
     }
     me = m;
     _set(SessionStatus.signedIn);
+    remind();
     return true;
   }
 
@@ -142,8 +154,32 @@ class PatientSession extends Session {
     me = null;
     _confirmed = false;
     _set(SessionStatus.signedOut);
+    remind();
+    unawaited(onSignedOut?.call());
     return parts;
   }
+
+  Future<void> _reminding = Future.value();
+  String? _reminded;
+
+  /// Brings the scheduled reminders in line with the setting and today's check-in. Signed out means none.
+  /// Runs one at a time, so a sign-out always has the last word.
+  void remind() => _reminding = _reminding.then((_) async {
+        final st = store;
+        String? time;
+        var done = false;
+        if (st != null) {
+          time = await st.meta('reminder');
+          done = await st.get(checkinId(st.userId, todayLocal())) != null;
+        }
+        final wanted = '$time ${todayLocal()} $done';
+        if (wanted == _reminded) return;
+        await reminders?.replace(time == null ? [] : reminderTimes(DateTime.now(), time, checkedInToday: done));
+        _reminded = wanted;
+      }).catchError((Object _) {}); // the store closed underneath: the sign-out that closed it runs this again
+
+  @override
+  Widget get helpExtra => const TrustedCall();
 
   void _set(SessionStatus s) {
     status = s;

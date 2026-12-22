@@ -47,7 +47,9 @@ class _LockGateState extends State<LockGate> {
       onShow: () {
         final away = _hiddenAt == null ? Duration.zero : clock.now().difference(_hiddenAt!);
         if (away > const Duration(minutes: 5)) _check();
-        patientOf(context).sync?.sync();
+        patientOf(context)
+          ..sync?.sync()
+          ..remind();
       },
     );
   }

@@ -35,12 +35,6 @@ class FakePlayer extends Fake implements LoopPlayer {
   Future<void> dispose() async => log.add('stop');
 }
 
-/// Opens [page] on top of the running app.
-Future<void> open(WidgetTester tester, Widget page) async {
-  tester.state<NavigatorState>(find.byType(Navigator).last).push(MaterialPageRoute<void>(builder: (_) => page));
-  await settle(tester);
-}
-
 Map<String, dynamic> dashboard() {
   final t = todayLocal();
   return {

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mindful/core/session.dart';
 import 'package:mindful/patient/app.dart';
+import 'package:mindful/patient/reminders.dart';
 import 'package:mindful/patient/session.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -40,7 +41,7 @@ class PatientServer extends FakeServer {
 }
 
 /// Starts the whole patient app, signed in, on a phone-sized screen.
-Future<PatientSession> startApp(WidgetTester tester, PatientServer server, {Size size = const Size(400, 2400), Future<void> Function(PatientSession)? before, bool reduceMotion = true}) async {
+Future<PatientSession> startApp(WidgetTester tester, PatientServer server, {Size size = const Size(400, 2400), Future<void> Function(PatientSession)? before, Reminders? reminders, Future<void> Function()? onSignedOut, bool reduceMotion = true}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   tester.platformDispatcher.accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: reduceMotion);
@@ -50,7 +51,7 @@ Future<PatientSession> startApp(WidgetTester tester, PatientServer server, {Size
   await tester.runAsync(() async {
     final dir = newDevice();
     databaseFactoryOrNull = databaseFactoryFfiNoIsolate; // lets database work finish inside pump()
-    session = PatientSession(server.api, MemoryVault(), dbDir: dir);
+    session = PatientSession(server.api, MemoryVault(), dbDir: dir, reminders: reminders, onSignedOut: onSignedOut);
     await session.signedIn();
     await until(() async => !session.sync!.syncing, 'first sync');
     await before?.call(session);
@@ -82,3 +83,9 @@ Future<void> tapText(WidgetTester tester, String text) async {
 }
 
 Finder field(String label) => find.widgetWithText(TextField, label);
+
+/// Opens [page] on top of the running app.
+Future<void> open(WidgetTester tester, Widget page) async {
+  tester.state<NavigatorState>(find.byType(Navigator).last).push(MaterialPageRoute<void>(builder: (_) => page));
+  await settle(tester);
+}
