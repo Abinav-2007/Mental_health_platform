@@ -28,19 +28,20 @@ def step(text):
 
 
 def nodes():
-    """(label, class, bounds) of everything on screen. Flutter puts labels in different attributes per widget."""
+    """(label, class, bounds, clickable) of everything on screen. Flutter puts labels in different attributes per widget."""
     out = []
     for n in ET.fromstring(d.dump_hierarchy()).iter('node'):
         x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', n.get('bounds')))
-        out.append(('\n'.join(filter(None, (n.get('text'), n.get('content-desc'), n.get('hint')))), n.get('class'), (x1, y1, x2, y2)))
+        out.append(('\n'.join(filter(None, (n.get('text'), n.get('content-desc'), n.get('hint')))), n.get('class'), (x1, y1, x2, y2), n.get('clickable') == 'true'))
     return out
 
 
-def find(pattern, timeout=20, scroll=False):
-    """Waits for a label starting with the pattern; the smallest match is the most specific one."""
+def find(pattern, timeout=20, scroll=False, clickable=False):
+    """Waits for a label with the pattern (at its start, for something to tap); the smallest match is the most specific."""
+    matches = re.match if clickable else re.search
     end = time.time() + timeout
     while time.time() < end:
-        hits = [n for n in nodes() if re.match(pattern, n[0]) and n[2][3] > n[2][1]]
+        hits = [n for n in nodes() if matches(pattern, n[0]) and n[2][3] > n[2][1] and (n[3] or not clickable)]
         if hits:
             return min(hits, key=lambda n: (n[2][2] - n[2][0]) * (n[2][3] - n[2][1]))
         if scroll:
@@ -51,7 +52,7 @@ def find(pattern, timeout=20, scroll=False):
 
 
 def tap(pattern, **kw):
-    x1, y1, x2, y2 = find(pattern, **kw)[2]
+    x1, y1, x2, y2 = find(pattern, clickable=True, **kw)[2]
     d.click((x1 + x2) // 2, (y1 + y2) // 2)
     time.sleep(0.6)
 
@@ -164,18 +165,18 @@ type_into(0, TITLE)
 type_into(1, 'Saved on the phone first')
 hide_keyboard()
 tap('Save$', scroll=True)
-find('.*Saved on this device', timeout=20)
+find('aved on this device', timeout=20)
 shot('15-saved-offline')
 d.press('back')
 kill()
 start()
 find('Offline · 1 to sync', timeout=60)
 tab('Dashboard')
-find('.*updated', timeout=20)
+find('last updated', timeout=20)
 shot('16-dashboard-offline')
 tab('Journal')
 find(TITLE)
-find('(.*\n)*Not synced yet')
+find('Not synced yet')
 shot('17-journal-after-restart')
 assert server_entries() == [], 'nothing should have reached the server yet'
 
