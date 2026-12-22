@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.mindful.mindful"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // required by the plugins; ahead of the Flutter default
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
