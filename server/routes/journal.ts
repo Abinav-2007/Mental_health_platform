@@ -61,7 +61,7 @@ export function journalRoutes(pool: Pool, gateway: AiGateway) {
       const { rows } = await c.query(
         `insert into reflections (user_id, record_id, summary, possible_emotion, suggestions, mode, consent_version)
          values ($1,$2,$3,$4,$5,$6,$7) returning *`,
-        [u.id, id, out.output.summary, out.output.possible_emotion, out.output.suggestions, out.source === 'ai' ? 'gemini' : 'rules', await consentVersion(c, u.id)],
+        [u.id, id, out.output.summary, out.output.possible_emotion, out.output.suggestions, out.provider ?? 'rules', await consentVersion(c, u.id)],
       );
       const suppressed = new Set((await c.query('select topic from profile_suppressions where user_id = $1', [u.id])).rows.map((x) => x.topic));
       for (const topic of out.output.themes.filter((t) => !suppressed.has(t))) {
@@ -177,7 +177,7 @@ export function journalRoutes(pool: Pool, gateway: AiGateway) {
       res.json({ help: true, text: HELP_CARD_TEXT });
       return;
     }
-    await pool.query('insert into chat_messages (user_id, role, text, mode) values ($1,$2,$3,$4)', [u.id, 'assistant', out.output, out.source === 'ai' ? 'gemini' : 'rules']);
+    await pool.query('insert into chat_messages (user_id, role, text, mode) values ($1,$2,$3,$4)', [u.id, 'assistant', out.output, out.provider ?? 'rules']);
     res.json({ reply: out.output, source: out.source, notice: out.notice });
   }));
 

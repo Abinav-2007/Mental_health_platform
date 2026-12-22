@@ -8,7 +8,7 @@ import type { Pool } from './db/pool.js';
 import type { Config } from './config.js';
 import { errorHandler, HttpError } from './http.js';
 import { AiGateway, type Provider } from './ai/gateway.js';
-import { geminiProvider } from './ai/gemini.js';
+import { makeProvider } from './ai/providers.js';
 import { authRoutes } from './routes/auth.js';
 import { syncRoutes } from './routes/sync.js';
 import { wellbeingRoutes } from './routes/wellbeing.js';
@@ -20,8 +20,7 @@ import { accountRoutes } from './routes/account.js';
 export interface AppOptions { provider?: Provider | null; webDir?: string; loginLimit?: number }
 
 export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
-  const provider = opts.provider !== undefined ? opts.provider
-    : cfg.aiMode === 'gemini' && cfg.geminiApiKey ? geminiProvider(cfg.geminiApiKey, cfg.geminiModel, cfg.geminiBaseUrl) : null;
+  const provider = opts.provider !== undefined ? opts.provider : makeProvider(cfg);
   const gateway = new AiGateway(pool, cfg, provider);
   const app = express();
   app.disable('x-powered-by');

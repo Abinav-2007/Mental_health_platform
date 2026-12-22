@@ -4,6 +4,7 @@ import { useSession, useSyncState } from '../session';
 import { Alert, Badge, Card, Field, Modal, Page, Select, TextArea } from '../ui';
 import { PinSettings, REMINDER_TEXT } from '../lock';
 import { GOALS } from '../../../shared/schemas';
+import type { TrustedContact } from './Help';
 
 export function SignOutButton() {
   const { store, signOut } = useSession();
@@ -46,6 +47,40 @@ function Goals() {
         <div className="chips">{GOALS.map((g) => <label key={g} className="check"><input type="checkbox" checked={goals.includes(g)} onChange={(e) => setGoals(e.target.checked ? [...goals, g] : goals.filter((x) => x !== g))} /> {g}</label>)}</div>
       </fieldset>
       <button className="btn btn-primary" onClick={() => void save()}>Save goals</button>
+    </>
+  );
+}
+
+function TrustedContactForm() {
+  const { store } = useSession();
+  const [c, setC] = useState<TrustedContact | null>(null);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [err, setErr] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState('');
+  useEffect(() => { void store?.secret<TrustedContact>('trusted_contact').then((x) => setC(x ?? null)); }, [store]);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const er: Record<string, string> = {};
+    if (!name.trim()) er.name = 'Enter a name.';
+    if (!/^\+?[\d\s-]{6,20}$/.test(phone.trim())) er.phone = 'Enter a phone number (digits, spaces, dashes, optional +).';
+    setErr(er);
+    if (Object.keys(er).length) return;
+    const v = { name: name.trim(), phone: phone.trim() };
+    await store!.setSecret('trusted_contact', v);
+    setC(v); setName(''); setPhone(''); setMsg('Saved on this device only. It appears on the Help page.');
+  };
+  return (
+    <>
+      {msg && <Alert kind="success" onClose={() => setMsg('')}>{msg}</Alert>}
+      <p className="muted small">One tap from the Help page to call someone you chose. Stored encrypted on this device only, never sent to the server, and the app never contacts them for you.</p>
+      {c ? <p>Trusted person: <strong>{c.name}</strong> ({c.phone}) <button className="btn btn-small" onClick={async () => { await store!.setSecret('trusted_contact', null); setC(null); setMsg('Removed.'); }}>Remove</button></p> : (
+        <form onSubmit={save} className="grid2" noValidate>
+          <Field label="Their name" value={name} onChange={(e) => setName(e.target.value)} error={err.name} maxLength={60} />
+          <Field label="Their phone number" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={err.phone} />
+          <button className="btn btn-primary">Save trusted person</button>
+        </form>
+      )}
     </>
   );
 }
@@ -150,6 +185,7 @@ export function SettingsPage() {
       {isUser && <Card title="Goals"><Goals /></Card>}
       {isUser && <Card title="App lock"><p className="muted small">A PIN for this device, useful on shared phones. If you forget it, sign in again.</p><PinSettings /></Card>}
       {isUser && <Card title="Reminders"><Reminder /></Card>}
+      {isUser && <Card title="Trusted person"><TrustedContactForm /></Card>}
       <Card title="Export your data">
         <p>Download everything the app holds about you.</p>
         <div className="row">

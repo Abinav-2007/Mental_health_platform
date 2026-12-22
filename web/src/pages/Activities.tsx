@@ -2,13 +2,29 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, fmtDate, todayLocal } from '../api';
 import { useLocal, useSession, useSyncState } from '../session';
-import { Alert, Card, Empty, Loading, Page, Select, TextArea } from '../ui';
+import { Alert, Card, Empty, Loading, Page, Scale, Select, TextArea } from '../ui';
 import { ACTIVITIES } from '../../../shared/activities';
 
+// N09: optional one-tap mood before an activity, and after it is logged. The "after" tap updates the same log.
 const useLog = () => {
   const { sync } = useSession();
-  return (activity: string, duration_s: number) =>
-    sync!.write('activity_log', crypto.randomUUID(), { activity, day: todayLocal(), duration_s: Math.round(duration_s), exercise_id: null });
+  const [before, setBefore] = useState<number | null>(null);
+  const [logged, setLogged] = useState<{ id: string; data: Record<string, unknown> } | null>(null);
+  const [after, setAfter] = useState<number | null>(null);
+  const log = async (activity: string, duration_s: number) => {
+    const id = crypto.randomUUID();
+    const data = { activity, day: todayLocal(), duration_s: Math.round(duration_s), exercise_id: null, before, after: null };
+    await sync!.write('activity_log', id, data);
+    setLogged({ id, data }); setAfter(null);
+  };
+  const taps = logged ? (
+    <Scale label="And how do you feel now?" name="mood-after" value={after} low="Very low" high="Very good"
+      onChange={(n) => { setAfter(n); void sync!.write('activity_log', logged.id, { ...logged.data, after: n }); }} />
+  ) : (
+    <Scale label="How do you feel right now?" name="mood-before" value={before} onChange={setBefore} low="Very low" high="Very good" />
+  );
+  const reset = () => { setLogged(null); setBefore(null); setAfter(null); };
+  return Object.assign(log, { taps, reset });
 };
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -64,7 +80,7 @@ export function BreathingPage() {
 
   useEffect(() => { if (running && left === 0) void finish(); }, [left, running]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = () => { setDone(''); setLeft(minutes * 60); started.current = Date.now(); setRunning(true); };
+  const start = () => { log.reset(); setDone(''); setLeft(minutes * 60); started.current = Date.now(); setRunning(true); };
   const finish = async () => {
     setRunning(false);
     const secs = (Date.now() - started.current) / 1000;
@@ -74,6 +90,7 @@ export function BreathingPage() {
   return (
     <Page title="Paced breathing">
       <p><Link to="/activities">← Activities</Link></p>
+      <div className="card mood-taps">{log.taps}<p className="muted small">Optional. Your taps feed "What helps me" on the dashboard.</p></div>
       {done && <Alert kind="success" onClose={() => setDone('')}>{done}</Alert>}
       <Card>
         {!running ? (
@@ -164,6 +181,7 @@ export function SoundsPage() {
   return (
     <Page title="Sounds">
       <p><Link to="/activities">← Activities</Link></p>
+      <div className="card mood-taps">{log.taps}<p className="muted small">Optional. Your taps feed "What helps me" on the dashboard.</p></div>
       {err && <Alert kind="warn">{err} Showing the built-in sound.</Alert>}
       {!sounds ? <Loading /> : (
         <Card>
@@ -213,6 +231,7 @@ export function FocusGamePage() {
   return (
     <Page title="Focus break">
       <p><Link to="/activities">← Activities</Link></p>
+      <div className="card mood-taps">{log.taps}<p className="muted small">Optional. Your taps feed "What helps me" on the dashboard.</p></div>
       <p className="muted">Find the matching pairs. A short pause for your mind; not a treatment.</p>
       <p role="status" aria-live="polite">{msg}</p>
       <div className="memory" role="group" aria-label="Memory cards">
@@ -223,7 +242,7 @@ export function FocusGamePage() {
           </button>
         ))}
       </div>
-      <button className="btn" onClick={() => { setCards(fresh()); setSel([]); setMoves(0); setMsg(''); started.current = Date.now(); }}>New game</button>
+      <button className="btn" onClick={() => { log.reset(); setCards(fresh()); setSel([]); setMoves(0); setMsg(''); started.current = Date.now(); }}>New game</button>
     </Page>
   );
 }
@@ -251,6 +270,7 @@ export function ThoughtRecordPage() {
   return (
     <Page title="Guided discovery">
       <p><Link to="/activities">← Activities</Link></p>
+      <div className="card mood-taps">{log.taps}<p className="muted small">Optional. Your taps feed "What helps me" on the dashboard.</p></div>
       <Alert kind="info">A structured worksheet to look at a thought from different angles. It is not therapy, and its wording has not yet been reviewed by a qualified professional.</Alert>
       {msg && <Alert kind="success" onClose={() => setMsg('')}>{msg}</Alert>}
       <form className="card" onSubmit={submit} noValidate>

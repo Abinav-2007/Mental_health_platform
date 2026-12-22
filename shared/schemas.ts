@@ -24,6 +24,9 @@ export const recordSchemas = {
     day,
     duration_s: z.number().int().min(0).max(86400).default(0),
     exercise_id: z.string().uuid().nullable().default(null),
+    // N09: optional one-tap "how do you feel" before and after.
+    before: scale.nullable().default(null),
+    after: scale.nullable().default(null),
   }),
   thought_record: z.object({
     day,

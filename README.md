@@ -62,7 +62,7 @@ Then run `docker compose up` again. The app shows a disclosure before first AI u
 AI_MODE=gemini GEMINI_API_KEY=... DATABASE_URL=postgres://... npm run eval:ai
 ```
 
-`AI_MODE=local` (Ollama) is designed but not built in v1.0; selecting it reports "not built".
+To keep everything on the laptop instead, install [Ollama](https://ollama.com), run `ollama pull llama3.2:3b`, and set `AI_MODE=local` in `.env` (Docker reaches Ollama at `host.docker.internal`; override with `OLLAMA_URL` / `OLLAMA_MODEL`). Nothing is sent to the internet in this mode. Small local models are not reliable for safety, so the fixed safety rules still run first and the output filter last; run `npm run eval:ai` with `AI_MODE=local` before relying on a model.
 
 ## Develop and test without Docker
 

@@ -9,6 +9,8 @@ export interface Config {
   geminiApiKey: string;
   geminiModel: string;
   geminiBaseUrl: string;
+  ollamaUrl: string;
+  ollamaModel: string;
   aiTimeoutMs: number;
   secureCookies: boolean;
   production: boolean;
@@ -28,6 +30,8 @@ export function loadConfig(env = process.env): Config {
     geminiApiKey: env.GEMINI_API_KEY ?? '',
     geminiModel: env.GEMINI_MODEL ?? 'gemini-2.5-flash',
     geminiBaseUrl: env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta',
+    ollamaUrl: env.OLLAMA_URL || 'http://127.0.0.1:11434',
+    ollamaModel: env.OLLAMA_MODEL || 'llama3.2:3b',
     aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 10000),
     // The demo is served over plain http://localhost, so secure cookies are opt-in.
     secureCookies: env.SECURE_COOKIES === 'true',
