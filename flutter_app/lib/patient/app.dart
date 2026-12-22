@@ -7,7 +7,11 @@ import '../core/remote.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'activities.dart';
+import 'chat.dart';
 import 'conflicts.dart';
+import 'dashboard.dart';
+import 'events.dart';
 import 'journal.dart';
 import 'lock.dart';
 import 'session.dart';
@@ -46,23 +50,32 @@ class PatientApp extends StatelessWidget {
       );
 }
 
-IconData activityIcon(String k) => const {'breathing': Icons.air, 'sounds': Icons.graphic_eq, 'focus_game': Icons.grid_view, 'thought_record': Icons.psychology_outlined}[k] ?? Icons.self_improvement;
-
-void openActivity(BuildContext context, String key) => Navigator.of(context).popUntil((r) => r.isFirst);
-
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
   State<Shell> createState() => _ShellState();
 }
 
+class MorePage extends StatelessWidget {
+  const MorePage({super.key});
+  @override
+  Widget build(BuildContext context) => PageBody(children: [
+        LinkTile(title: 'Chat', subtitle: 'An AI companion to help you reflect. Not a person, not monitored.', icon: Icons.chat_bubble_outline, onTap: () => push(context, const ChatPage())),
+        LinkTile(title: 'Events near you', subtitle: 'Checked local listings. Your location stays on this phone.', icon: Icons.event_outlined, onTap: () => push(context, const EventsPage())),
+      ]);
+}
+
 class _ShellState extends State<Shell> {
-  static const _tabs = [
-    ('Today', Icons.wb_sunny_outlined, Icons.wb_sunny, TodayPage()),
-    ('Journal', Icons.book_outlined, Icons.book, JournalPage()),
+  late final _tabs = [
+    ('Today', Icons.wb_sunny_outlined, Icons.wb_sunny, const TodayPage()),
+    ('Journal', Icons.book_outlined, Icons.book, JournalPage(onToday: showToday)),
+    ('Activities', Icons.self_improvement_outlined, Icons.self_improvement, ActivitiesPage(onToday: showToday)),
+    ('Dashboard', Icons.insights_outlined, Icons.insights, const DashboardPage()),
+    ('More', Icons.menu, Icons.menu, const MorePage()),
   ];
   int _tab = 0;
   final _visited = {0};
+  void showToday() => setState(() => _tab = 0);
 
   @override
   Widget build(BuildContext context) => PopScope(

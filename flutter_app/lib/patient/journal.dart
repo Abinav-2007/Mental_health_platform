@@ -5,12 +5,13 @@ import '../core/remote.dart';
 import '../core/shared.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
-import 'app.dart';
+import 'activities.dart';
 import 'local.dart';
 import 'widgets.dart';
 
 class JournalPage extends StatefulWidget {
-  const JournalPage({super.key});
+  const JournalPage({super.key, required this.onToday});
+  final VoidCallback onToday;
   @override
   State<JournalPage> createState() => _JournalPageState();
 }
@@ -29,7 +30,7 @@ class _JournalPageState extends State<JournalPage> {
         const Muted("Private by default. Entries are saved on this device first and synced when you're online."),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: FilledButton.icon(onPressed: () => push(context, const JournalEditor()), icon: const Icon(Icons.add), label: const Text('New entry')),
+          child: FilledButton.icon(onPressed: () => push(context, JournalEditor(onToday: widget.onToday)), icon: const Icon(Icons.add), label: const Text('New entry')),
         ),
         Local((store) async => (await store.all('journal'))..sort((a, b) => (b.data['written_at'] as String).compareTo(a.data['written_at'])), (context, entries) {
           if (entries.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Text('No entries yet. Write your first entry whenever you like.', textAlign: TextAlign.center));
@@ -44,7 +45,7 @@ class _JournalPageState extends State<JournalPage> {
                 title: (e.data['title'] as String?)?.isNotEmpty == true ? e.data['title'] : 'Untitled',
                 subtitle: '${fmtDate(e.data['written_at'])}\n${(e.data['body'] as String).replaceAll('\n', ' ')}',
                 trailing: e.pending ? const StatusBadge('Not synced yet', kind: Kind.warn) : null,
-                onTap: () => push(context, JournalEditor(id: e.id)),
+                onTap: () => push(context, JournalEditor(id: e.id, onToday: widget.onToday)),
               ),
             if (shown.length > 100) const Muted('Showing the latest 100. Use search to find older entries.'),
           ]);
@@ -53,8 +54,11 @@ class _JournalPageState extends State<JournalPage> {
 }
 
 class JournalEditor extends StatefulWidget {
-  const JournalEditor({super.key, this.id});
+  const JournalEditor({super.key, this.id, this.onToday});
   final String? id;
+
+  /// Shows the Today tab, where the daily exercise is. Not needed when opened from Today itself.
+  final VoidCallback? onToday;
   @override
   State<JournalEditor> createState() => _JournalEditorState();
 }
@@ -178,14 +182,15 @@ class _JournalEditorState extends State<JournalEditor> with ServerActions {
               if (_rec?.pending ?? false) const StatusBadge('Not synced yet', kind: Kind.warn),
             ]),
           ]),
-          if (_rec != null) SectionCard(title: 'Reflect on this', children: [ReflectPanel(entryId: _id, synced: !_rec!.pending && _rec!.rev > 0)]),
+          if (_rec != null) SectionCard(title: 'Reflect on this', children: [ReflectPanel(entryId: _id, onToday: widget.onToday, synced: !_rec!.pending && _rec!.rev > 0)]),
         ]),
       );
 }
 
 class ReflectPanel extends StatefulWidget {
-  const ReflectPanel({super.key, required this.entryId, required this.synced});
+  const ReflectPanel({super.key, required this.entryId, required this.synced, this.onToday});
   final String entryId;
+  final VoidCallback? onToday;
   final bool synced;
   @override
   State<ReflectPanel> createState() => _ReflectPanelState();
@@ -271,7 +276,7 @@ class _ReflectPanelState extends State<ReflectPanel> with ServerActions {
       const SizedBox(height: 12),
       const H2('Possible ways to help'),
       const SizedBox(height: 8),
-      for (final k in r['suggestions'] as List) LinkTile(title: activityTitle(k), subtitle: activityBlurb(k), icon: activityIcon(k), onTap: () => openActivity(context, k)),
+      for (final k in r['suggestions'] as List) LinkTile(title: activityTitle(k), subtitle: activityBlurb(k), icon: activityIcon(k), onTap: () => openActivity(context, k, onToday: widget.onToday ?? () {})),
       Text(
         'Made ${fmtDateTime(r['created_at'])} by ${r['mode'] == 'rules' ? 'fixed rules' : r['mode'] == 'local' ? 'AI (local model)' : 'AI (Gemini)'}. These are possibilities, not facts. Corrections update About me.',
         style: const TextStyle(fontSize: 13, color: Palette.muted),
