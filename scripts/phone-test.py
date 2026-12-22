@@ -106,7 +106,7 @@ def server_entries():
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
     headers = {'content-type': 'application/json', 'x-mh-client': '1'}
     opener.open(urllib.request.Request(f'{SERVER}/api/auth/login', json.dumps({'email': EMAIL, 'password': PASSWORD}).encode(), headers))
-    records = json.load(opener.open(f'{SERVER}/api/sync/pull?cursor=0'))['records']
+    records = json.load(opener.open(f'{SERVER}/api/sync/pull?since=0'))['records']
     return [r['data'] for r in records if r['kind'] == 'journal' and r['data'].get('title') == TITLE]
 
 
@@ -159,6 +159,7 @@ d.press('back')
 
 step('offline: write an entry, then Android kills the app')
 adb('reverse', '--remove-all')
+find('Offline', timeout=60)
 tab('Journal')
 tap('New entry')
 type_into(0, TITLE)
