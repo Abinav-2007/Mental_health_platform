@@ -24,6 +24,7 @@ export class SyncEngine {
   private running: Promise<void> | null = null;
   private timer: number | undefined;
   private stopped = false;
+  private again = false; // a change arrived while a run was in flight
   private onOnline = () => { this.set({ online: true }); void this.sync(); };
   private onOffline = () => this.set({ online: false });
 
@@ -64,8 +65,11 @@ export class SyncEngine {
 
   sync(): Promise<void> {
     if (this.stopped) return Promise.resolve();
-    if (this.running) return this.running;
-    this.running = this.run().finally(() => { this.running = null; });
+    if (this.running) { this.again = true; return this.running; }
+    this.running = this.run().finally(() => {
+      this.running = null;
+      if (this.again) { this.again = false; void this.sync(); }
+    });
     return this.running;
   }
 
@@ -80,6 +84,10 @@ export class SyncEngine {
       for (let i = 0; i < out.length; i += 100) {
         const batch = out.slice(i, i + 100);
         batch.forEach((o) => this.inFlight.add(o.change_id));
+        // A record with unsent edits only advances its local rev through this device's own accepted changes
+        // (pull skips pending records), so the newer of the two is the right base: no false conflicts when an
+        // edit was queued while an earlier change to the same record was in flight.
+        for (const o of batch) if (!o.deleted) o.base_rev = Math.max(o.base_rev, (await this.store.get(o.id))?.rev ?? 0);
         const { results } = await api<{ results: any[] }>('/sync/push', {
           method: 'POST',
           body: { changes: batch.map((o) => ({ change_id: o.change_id, id: o.id, kind: o.kind, base_rev: o.base_rev, deleted: o.deleted, data: o.data })) },
@@ -102,7 +110,7 @@ export class SyncEngine {
       if (fullRefresh) await this.store.setMeta('cursor', 0);
       await this.pull();
       this.set({
-        online: true, lastSync: new Date().toISOString(), pending: await this.store.outboxCount(),
+        online: navigator.onLine, lastSync: new Date().toISOString(), pending: await this.store.outboxCount(),
         errors: [...this.state.errors, ...errors], notices: [...this.state.notices, ...notices],
       });
       this.bump();

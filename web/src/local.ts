@@ -85,6 +85,15 @@ export class LocalStore {
 
   async meta<T>(k: string): Promise<T | undefined> { return this.db.get('meta', k); }
   async setMeta(k: string, v: unknown) { await this.db.put('meta', v, k); }
+  // Device-only values that must be encrypted at rest (e.g. the trusted contact's number, N10).
+  async secret<T>(k: string): Promise<T | undefined> {
+    const v = (await this.db.get('meta', `secret:${k}`)) as { enc: ArrayBuffer; iv: Uint8Array } | undefined;
+    return v && this.key ? this.dec(v.enc, v.iv) : undefined;
+  }
+  async setSecret(k: string, v: unknown) {
+    if (v === null) await this.db.delete('meta', `secret:${k}`);
+    else await this.db.put('meta', await this.enc(v), `secret:${k}`);
+  }
   async clearRecords() { await this.db.clear('records'); }
 
   // Sign-out with unsynced changes kept: drop the key so the data is unreadable until the same account signs in.

@@ -27,3 +27,6 @@ Plan v2 is authoritative; Plan v1 fills in detail. Where both were silent, the s
 | D21 | Gemini default model `gemini-2.5-flash` via REST `generateContent` with `x-goog-api-key` | Configurable (`GEMINI_MODEL`). Current free-tier model names, limits and terms are unverified (v2 §4). |
 | D22 | Compose binds the app to `127.0.0.1:3000` | A local demo should not be reachable from the LAN. |
 | D23 | Interpreted "1 day" (I02) and "adapt to all" (I01) as Plan v2 did | The authorisation message asked for the full T0–T5 scope, so the timeline concern no longer applies. |
+| D24 | Built backlog items N09 and N10 and the `local` adapter after the baseline | Small, testable here, and named in the plans. N11 (WHO-5) stays deferred: its licence is unverified. |
+| D25 | N10 trusted contact lives only in this device's encrypted store, not on the server | Plan v1 flags the number as sensitive; nothing needs it server-side. It must be re-entered on each device. |
+| D26 | `local` mode defaults to `llama3.2:3b` at `http://127.0.0.1:11434` (`host.docker.internal` from Docker) and uses Ollama's `format: json` | Fits the measured 8 GB laptop (v1 §0.2). Model choice is configurable and its quality is unmeasured. |

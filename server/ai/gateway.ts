@@ -20,6 +20,7 @@ export interface GatewayResult<T> {
   output: T;
   risk?: boolean;
   notice?: string; // shown to the user when AI was expected but not used
+  provider?: string; // which provider wrote the output, when source is 'ai'
 }
 
 export interface GatewayRequest<T> {
@@ -48,10 +49,10 @@ export class AiGateway {
 
   status(): { mode: 'off' | 'gemini' | 'local'; available: boolean; reason?: string } {
     if (this.cfg.aiMode === 'off') return { mode: 'off', available: false, reason: 'AI is switched off for this demo (AI_MODE=off).' };
-    if (this.cfg.aiMode === 'local') return { mode: 'local', available: false, reason: 'Local AI is designed but not built in v1.0.' };
-    if (!this.provider) return { mode: 'gemini', available: false, reason: 'Gemini is not configured (no GEMINI_API_KEY).' };
-    if (this.now() < this.openUntil) return { mode: 'gemini', available: false, reason: 'AI is unavailable after repeated failures. Retrying shortly.' };
-    return { mode: 'gemini', available: true };
+    const mode = this.cfg.aiMode;
+    if (!this.provider) return { mode, available: false, reason: 'Gemini is not configured (no GEMINI_API_KEY).' };
+    if (this.now() < this.openUntil) return { mode, available: false, reason: 'AI is unavailable after repeated failures. Retrying shortly.' };
+    return { mode, available: true };
   }
 
   private async log(db: Db, userId: string, purpose: AiPurpose, mode: string, latency: number, outcome: string) {
@@ -110,7 +111,7 @@ export class AiGateway {
       return rules('You turned off this AI purpose while it was working, so its result was discarded.');
     }
     await this.log(this.pool, req.userId, req.purpose, this.provider.name, latency, 'ok');
-    return { source: 'ai', output: parsed };
+    return { source: 'ai', output: parsed, provider: this.provider.name };
   }
 }
 

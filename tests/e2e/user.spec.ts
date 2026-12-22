@@ -120,7 +120,7 @@ test.describe('user journey', () => {
 
     await pro.reload();
     await pro.getByRole('tab', { name: 'Share packs' }).click();
-    await expect(pro.getByText(/Booker · .* revoked by client/)).toBeVisible();
+    await expect(pro.getByText(/Booker · .* revoked by client/).first()).toBeVisible();
     await proCtx.close();
   });
 
@@ -160,6 +160,21 @@ test.describe('user journey', () => {
     await expect(page.getByText(/Breathe in · \d/)).toBeVisible();
     await page.getByRole('button', { name: 'Stop' }).click();
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  });
+
+  test('N09: one-tap mood before and after an activity feeds "What helps me"', async ({ page }) => {
+    await register(page);
+    await page.goto('/activities/thought-record');
+    await page.getByRole('group', { name: 'How do you feel right now?' }).getByLabel(/^2 of 5/).check();
+    await page.getByLabel('1. Situation: what happened?').fill('Missed the bus');
+    await page.getByLabel('2. Thought: what went through your mind?').fill('My whole day is ruined');
+    await page.getByRole('button', { name: 'Save worksheet' }).click();
+    await page.getByRole('group', { name: 'And how do you feel now?' }).getByLabel(/^4 of 5/).check();
+    await expect(page.getByRole('group', { name: 'And how do you feel now?' }).getByLabel(/^4 of 5/)).toBeChecked();
+    // Navigate in-app (no reload): the dashboard refreshes itself when the pending tap syncs.
+    await page.getByRole('link', { name: 'Me', exact: true }).click();
+    await page.getByRole('link', { name: /^Dashboard/ }).click();
+    await expect(page.getByText(/Guided discovery: you rated yourself/)).toContainText('2 higher');
   });
 
   test('habits and daily exercise', async ({ page }) => {
@@ -202,4 +217,32 @@ test.describe('user journey', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
   });
+});
+
+test('N10: trusted person is stored encrypted on the device only and shown on Help', async ({ page }) => {
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(`${r.url()} ${r.postData() ?? ''}`));
+  await register(page);
+  await page.goto('/me/settings');
+  await page.getByRole('button', { name: 'Save trusted person' }).click();
+  await expect(page.getByText('Enter a name.')).toBeVisible();
+  await page.getByLabel('Their name').fill('Priya');
+  await page.getByLabel('Their phone number').fill('+91 98765 43210');
+  await page.getByRole('button', { name: 'Save trusted person' }).click();
+  await expect(page.getByText('Saved on this device only.')).toBeVisible();
+  await page.getByRole('link', { name: 'Help: who to contact now' }).click();
+  await expect(page.getByRole('link', { name: 'Call Priya' })).toHaveAttribute('href', 'tel:+919876543210');
+  expect(sent.filter((s) => s.includes('98765'))).toEqual([]);
+  const plain = await page.evaluate(async () => {
+    const dbs = await indexedDB.databases();
+    let found = false;
+    for (const d of dbs) {
+      const db: IDBDatabase = await new Promise((ok) => { const r = indexedDB.open(d.name!); r.onsuccess = () => ok(r.result); });
+      const all: unknown[] = await new Promise((ok) => { const r = db.transaction('meta').objectStore('meta').getAll(); r.onsuccess = () => ok(r.result); });
+      if (JSON.stringify(all).includes('Priya')) found = true;
+      db.close();
+    }
+    return found;
+  });
+  expect(plain).toBe(false);
 });
