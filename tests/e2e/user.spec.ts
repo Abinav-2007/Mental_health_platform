@@ -205,6 +205,41 @@ test.describe('user journey', () => {
     }).toEqual(['breathing 2 4', 'breathing null null']);
   });
 
+  test('N09: a second activity on Sounds or Guided discovery does not reuse the first "before" tap', async ({ page }) => {
+    await register(page);
+    await page.clock.install();
+    const before = page.getByRole('group', { name: 'How do you feel right now?' });
+    const after = page.getByRole('group', { name: 'And how do you feel now?' });
+    const logs = async () => {
+      const { records } = await (await page.request.get('/api/account/export.json')).json();
+      return records.filter((r: any) => r.kind === 'activity_log').map((r: any) => `${r.data.activity} ${r.data.before} ${r.data.after}`).sort();
+    };
+
+    await page.goto('/activities/sounds');
+    await before.getByLabel(/^2 of 5/).check();
+    for (const round of [1, 2]) {
+      await page.getByRole('button', { name: 'Play White noise' }).click();
+      await expect(page.getByRole('button', { name: 'Stop White noise' })).toBeVisible();
+      await page.clock.fastForward(35_000); // under 30 seconds is not logged
+      await page.getByRole('button', { name: 'Stop White noise' }).click();
+      await expect(after.getByRole('radio', { checked: true })).toHaveCount(0);
+      if (round === 1) await after.getByLabel(/^4 of 5/).check();
+    }
+    await expect.poll(logs).toEqual(['sounds 2 4', 'sounds null null']);
+
+    await page.goto('/activities/thought-record');
+    await before.getByLabel(/^3 of 5/).check();
+    for (const round of [1, 2]) {
+      await page.getByLabel('1. Situation: what happened?').fill(`Situation ${round}`);
+      await page.getByLabel('2. Thought: what went through your mind?').fill('A thought');
+      await page.getByRole('button', { name: 'Save worksheet' }).click();
+      await expect(page.getByLabel('1. Situation: what happened?')).toHaveValue('');
+      await expect(after.getByRole('radio', { checked: true })).toHaveCount(0);
+      if (round === 1) await after.getByLabel(/^5 of 5/).check();
+    }
+    await expect.poll(logs).toEqual(['sounds 2 4', 'sounds null null', 'thought_record 3 5', 'thought_record null null']);
+  });
+
   test('habits and daily exercise', async ({ page }) => {
     await register(page);
     for (const h of ['Walk', 'Read', 'Water']) { await page.getByLabel('New habit').fill(h); await page.getByRole('button', { name: 'Add habit' }).click(); await expect(page.getByRole('checkbox', { name: h })).toBeVisible(); }

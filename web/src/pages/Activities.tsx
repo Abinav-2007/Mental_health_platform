@@ -15,7 +15,7 @@ const useLog = () => {
     const id = crypto.randomUUID();
     const data = { activity, day: todayLocal(), duration_s: Math.round(duration_s), exercise_id: null, before, after: null };
     await sync!.write('activity_log', id, data);
-    setLogged({ id, data }); setAfter(null);
+    setLogged({ id, data }); setBefore(null); setAfter(null); // a tap belongs to one log only
   };
   const taps = logged ? (
     <Scale label="And how do you feel now?" name="mood-after" value={after} low="Very low" high="Very good"
