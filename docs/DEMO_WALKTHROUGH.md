@@ -2,6 +2,8 @@
 
 Start with `docker compose up --build` and open <http://localhost:3000>. For a clean slate first, run `scripts/reset-demo.sh --yes`. Use Chrome or Edge. Two browser windows help (one normal, one private) for the professional and admin parts.
 
+This walkthrough uses the original web app. The professional and admin parts can also be shown at <http://localhost:3000/staff/>, and the patient parts in the [Android app](../README.md#android-app).
+
 Point out throughout: the grey **DEMO** banner, the red **Help** button on every screen, the **AI** indicator and the **sync** indicator in the header.
 
 ## 1. Safety floor first (2 min)

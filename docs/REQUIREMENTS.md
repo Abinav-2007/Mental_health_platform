@@ -12,7 +12,7 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 | C02 | General wellness, optional professional services | No clinical claims (F04); booking optional | E: user, pro-admin | Done |
 | C03 | Academic demo, production-quality engineering | Typed throughout, migrations, tests, CI, security headers | All suites; `.github/workflows/ci.yml` | Done |
 | C04/C05 | ₹0, no cloud | Everything local in Docker; AI off by default; Gemini free tier optional | D: `docker compose up` | Done |
-| C06 | Website + pro + admin dashboards; Android | One PWA with three role areas; Android deferred (B05) | E: all specs | Done (Android deferred by v2) |
+| C06 | Website + pro + admin dashboards; Android | React PWA with three role areas; Flutter Android app for patients and staff web app at `/staff/` | E: all specs; `flutter_app/test`, `flutter_app/test_live`, `scripts/phone-test.py` | Done |
 | C07 | No local AI/training needed | Optional `local` mode (Ollama) is available but not required | `server/ai/ollama.ts` | Done |
 | C08 | Keep every original capability | All eight original features below | — | Done |
 | I02 | ~8 h/week velocity | Not applicable to an autonomous build | — | N/A |
@@ -66,7 +66,7 @@ Evidence abbreviations: `U:` unit test file (`tests/unit/`), `I:` integration te
 | Gemini adapter, configured by `.env`, key never committed | `server/ai/gemini.ts`, `.env.example`, `.gitignore` | I: ai "Gemini adapter…" (request shape, errors) | Done (**live call not verified: no key**) |
 | Disclosure before first AI use + permanent indicator | `Consent.tsx` modal, server refuses AI purpose without `AI_DISCLOSURE`; header pill | I: ai "refuses to enable…"; E: user "consent centre…" | Done |
 | `local` (Ollama) mode: one new adapter, same gateway and safety layers | `server/ai/ollama.ts`, `server/ai/providers.ts`; mode-aware disclosure and labels | I: ai "local (Ollama) adapter" (real adapter against a fake Ollama server; Ollama down → rules) | Done (**not run against a real Ollama model here**; N08 live run is an operator step via `npm run eval:ai`) |
-| Android | — | — | Deferred (B05) |
+| Android | `flutter_app/lib/patient` | `flutter_app/test`, `flutter_app/test_live`, `scripts/phone-test.py` | Done (no Play Store release) |
 
 ## Walkthrough scenarios (v1 §5.2)
 
