@@ -115,6 +115,8 @@ step('install and sign in')
 adb('install', '-r', APK)
 adb('reverse', 'tcp:3000', 'tcp:3000')
 adb('logcat', '-c')
+# A slow emulator's own apps can freeze and cover ours with a dialog. Crashes and freezes of ours are checked at the end.
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 d = u2.connect()
 start()
 find('Email', timeout=60)
@@ -206,5 +208,6 @@ time.sleep(2)
 subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=open(f'{SHOTS}/18-reminder-app-closed.png', 'wb'), check=True)
 
 crashes = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
+crashes += [l for l in adb('logcat', '-d').splitlines() if f'ANR in {PKG}' in l]
 assert not crashes, '\n'.join(crashes)
 print('phone test passed')
