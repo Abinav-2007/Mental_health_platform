@@ -43,12 +43,15 @@ typedef RemoteBuilder = List<Widget> Function(BuildContext context, Map<String, 
 /// Loads a server view and rebuilds when it changes, when [version] changes, or when the connection returns.
 /// With a [cacheKey] the last loaded copy is shown first, and stays readable offline.
 class Remote extends StatefulWidget {
-  const Remote(this.path, {super.key, required this.builder, this.cacheKey, this.version = 0, this.offline = 'This needs a connection.'});
+  const Remote(this.path, {super.key, required this.builder, this.cacheKey, this.version = 0, this.offline = 'This needs a connection.', this.quiet = false});
   final String path;
   final RemoteBuilder builder;
   final String? cacheKey;
   final int version;
   final String offline;
+
+  /// For optional extras: show nothing instead of an offline or error message.
+  final bool quiet;
   @override
   State<Remote> createState() => RemoteState();
 }
@@ -63,6 +66,9 @@ class RemoteState extends State<Remote> {
 
   /// False while a saved copy is on screen: actions that need the server should be disabled.
   bool get live => _data != null && _savedAt == null;
+
+  /// True when what is on screen was loaded today, live or saved.
+  bool get fromToday => live || (_savedAt?.startsWith(todayLocal()) ?? false);
 
   @override
   void didChangeDependencies() {
@@ -134,12 +140,14 @@ class RemoteState extends State<Remote> {
     final data = _data;
     final error = _error;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (data != null && _savedAt != null && error != null)
+      if (data != null && _savedAt != null && error != null && !widget.quiet)
         AlertBox('${error.offline ? "You're offline." : error.message} Showing the copy last updated ${fmtDateTime(_savedAt!)}.', kind: Kind.warn),
       Swap(
         child: data != null
             ? Column(key: const ValueKey('data'), crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.builder(context, data, this))
-            : error != null
+            : widget.quiet
+                ? const SizedBox.shrink()
+                : error != null
                 ? AlertBox(error.offline ? widget.offline : error.message, key: const ValueKey('error'), kind: error.offline ? Kind.warn : Kind.bad, action: TextButton(onPressed: reload, child: const Text('Try again')))
                 : const Loading(),
       ),
@@ -192,6 +200,3 @@ class AiPill extends StatelessWidget {
     return Tooltip(message: ai['reason'] ?? aiDisclosure(ai['mode']), child: Pill(text, color: on ? Palette.brand : Palette.muted));
   }
 }
-
-const disclaimer =
-    'Mindful is an academic demo with synthetic data. It is not a medical service and nobody monitors it. In an emergency call 112; for mental-health support call Tele-MANAS 14416.';

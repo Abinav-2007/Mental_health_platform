@@ -37,6 +37,7 @@ class _LoginPageState extends State<LoginPage> with ServerActions {
     final s = Session.of(context);
     await act(() async {
       await s.api.call('/auth/login', method: 'POST', body: {'email': _email.text, 'password': _password.text});
+      s.notice = null;
       await s.signedIn();
     });
   }
@@ -48,6 +49,7 @@ class _LoginPageState extends State<LoginPage> with ServerActions {
         const SizedBox(height: 8),
         Semantics(header: true, child: Text('Sign in', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall)),
         const SizedBox(height: 16),
+        if (Session.of(context).notice case final n?) AlertBox(n, kind: Kind.good),
         ...messages,
         SectionCard(children: [
           AutofillGroup(
@@ -95,8 +97,7 @@ class _RegisterPageState extends State<RegisterPage> with ServerActions {
 
   Future<void> _submit() async {
     final s = Session.of(context);
-    final nav = Navigator.of(context);
-    final ok = await act(() async {
+    await act(() async {
       await s.api.call('/auth/register', method: 'POST', body: {
         'email': _email.text,
         'password': _password.text,
@@ -107,7 +108,6 @@ class _RegisterPageState extends State<RegisterPage> with ServerActions {
       });
       await s.signedIn();
     });
-    if (ok) nav.popUntil((r) => r.isFirst);
   }
 
   @override
@@ -216,12 +216,9 @@ class _DeleteFormState extends State<_DeleteForm> with ServerActions {
 
   Future<void> _delete() async {
     final s = Session.of(context);
-    final nav = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     await act(() async {
       final r = await s.api.call('/account', method: 'DELETE', body: {'password': _password.text, 'confirm': _confirm.text});
-      nav.popUntil((r) => r.isFirst);
-      messenger.showSnackBar(SnackBar(content: Text('Account deleted. ${r['disclosure']}'), duration: const Duration(seconds: 8)));
+      s.notice = 'Account deleted. ${r['disclosure']}';
       await s.signOut();
     });
   }
