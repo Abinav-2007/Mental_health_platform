@@ -24,7 +24,7 @@ const useLog = () => {
     <Scale label="How do you feel right now?" name="mood-before" value={before} onChange={setBefore} low="Very low" high="Very good" />
   );
   const reset = () => { setLogged(null); setBefore(null); setAfter(null); };
-  return Object.assign(log, { taps, reset });
+  return Object.assign(log, { taps, reset, logged });
 };
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -80,7 +80,10 @@ export function BreathingPage() {
 
   useEffect(() => { if (running && left === 0) void finish(); }, [left, running]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = () => { log.reset(); setDone(''); setLeft(minutes * 60); started.current = Date.now(); setRunning(true); };
+  const start = () => {
+    if (log.logged) log.reset(); // a new round; otherwise keep the "before" tap just given
+    setDone(''); setLeft(minutes * 60); started.current = Date.now(); setRunning(true);
+  };
   const finish = async () => {
     setRunning(false);
     const secs = (Date.now() - started.current) / 1000;

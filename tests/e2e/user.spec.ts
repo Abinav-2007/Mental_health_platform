@@ -177,6 +177,34 @@ test.describe('user journey', () => {
     await expect(page.getByText(/Guided discovery: you rated yourself/)).toContainText('2 higher');
   });
 
+  test('N09: breathing keeps the mood tapped before Start, and a second session starts clean', async ({ page }) => {
+    await register(page);
+    await page.clock.install();
+    await page.goto('/activities/breathing');
+    const before = page.getByRole('group', { name: 'How do you feel right now?' });
+    const after = page.getByRole('group', { name: 'And how do you feel now?' });
+    const breathe = async () => {
+      await page.clock.fastForward(25_000); // sessions under 20 seconds are not logged
+      await page.getByRole('button', { name: 'Stop' }).click();
+      await expect(after).toBeVisible();
+    };
+    await before.getByLabel(/^2 of 5/).check();
+    await page.getByRole('button', { name: 'Start' }).click();
+    await breathe();
+    await after.getByLabel(/^4 of 5/).check();
+
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(before).toBeVisible();
+    await expect(before.getByRole('radio', { checked: true })).toHaveCount(0);
+    await breathe();
+    await expect(after.getByRole('radio', { checked: true })).toHaveCount(0);
+
+    await expect.poll(async () => {
+      const { records } = await (await page.request.get('/api/account/export.json')).json();
+      return records.filter((r: any) => r.kind === 'activity_log').map((r: any) => `${r.data.activity} ${r.data.before} ${r.data.after}`).sort();
+    }).toEqual(['breathing 2 4', 'breathing null null']);
+  });
+
   test('habits and daily exercise', async ({ page }) => {
     await register(page);
     for (const h of ['Walk', 'Read', 'Water']) { await page.getByLabel('New habit').fill(h); await page.getByRole('button', { name: 'Add habit' }).click(); await expect(page.getByRole('checkbox', { name: h })).toBeVisible(); }
