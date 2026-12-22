@@ -58,6 +58,7 @@ ThemeData buildTheme() {
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: shape, minimumSize: minSize)),
     outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: shape, minimumSize: minSize, backgroundColor: Palette.card)),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: minSize, foregroundColor: Palette.link)),
+    dialogTheme: const DialogThemeData(backgroundColor: Palette.card, surfaceTintColor: Colors.transparent),
     dividerTheme: const DividerThemeData(color: Palette.line, space: 24),
   );
 }
