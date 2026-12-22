@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'help.dart';
 import 'motion.dart';
 import 'shared.dart';
 import 'theme.dart';
@@ -14,14 +15,16 @@ const _kindIcon = {Kind.neutral: Icons.info_outline, Kind.info: Icons.info_outli
 
 /// A scrolling page: heading in the app bar, content no wider than is comfortable to read.
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.title, required this.children, this.actions, this.controller});
+  const AppPage({super.key, required this.title, required this.children, this.help = true, this.controller});
   final String title;
   final List<Widget> children;
-  final List<Widget>? actions;
+
+  /// Every page has the Help button, except Help itself.
+  final bool help;
   final ScrollController? controller;
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Semantics(header: true, child: Text(title)), actions: [...?actions, const SizedBox(width: 8)]),
+        appBar: AppBar(title: Semantics(header: true, child: Text(title)), actions: [if (help) const HelpButton(), const SizedBox(width: 12)]),
         body: PageBody(controller: controller, children: children),
       );
 }
@@ -261,7 +264,7 @@ class ScaleInput extends StatelessWidget {
               for (var n = 1; n <= 5; n++)
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(right: n < 5 ? 8 : 0),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: _ScaleOption(n: n, selected: value == n, name: '$label: $n of 5${n == 1 ? ' ($low)' : n == 5 ? ' ($high)' : ''}', onTap: () => onChanged(n)),
                   ),
                 ),

@@ -222,4 +222,15 @@ void main() {
     expect(db.listSync(), isEmpty);
     expect(File(shared.single).existsSync(), false);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('Help is on every page opened from More', (tester) async {
+    await startApp(tester, PatientServer());
+    await tapText(tester, 'More');
+    for (final page in ['Professional sessions', 'Chat', 'Events near you', 'About me', 'Consent centre', 'Settings and your data']) {
+      await tapText(tester, page);
+      expect(find.byType(HelpButton), findsOneWidget, reason: page);
+      await tester.pageBack();
+      await settle(tester);
+    }
+  });
 }
