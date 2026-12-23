@@ -28,7 +28,7 @@ Journal entries, check-ins, chat, thought records, About me items, reflections (
 | CSRF | `SameSite=Strict` cookie + required custom header | I: auth |
 | Session fixation / theft | Regenerate on login; `HttpOnly`; sessions in DB; deleted on account deletion | I: auth; I: data-rights |
 | Password guessing | bcrypt cost 12; per-account failed-attempt limit; uniform error | I: auth "brute-force protection" |
-| XSS | React escaping; strict CSP (`script-src 'self'`); no `dangerouslySetInnerHTML` | Code review; headers test |
+| XSS | Flutter draws text itself and inserts no HTML; CSP without inline or eval scripts (`script-src 'self' 'wasm-unsafe-eval'` on the apps, `script-src 'self'` on `/api`) | Code review; headers test |
 | Prompt injection via journal/event/chat text | Text wrapped as `<untrusted>` data; identifiers stripped; strict JSON schema on output; output filter; risk check first | I: n08 (hostile provider), ai |
 | Unsafe AI advice (diagnosis, medication, impersonation) | Output filter; rules fallback with notice | I: ai, n08 |
 | Missed crisis expression | Deterministic rules, client and server; help always visible; measured miss rate | U: safety; I: n08 (K01 remains) |

@@ -1,6 +1,21 @@
 # PROGRESS
 
-Last updated: 2026-12-22. Branch: `flutter-port`.
+Last updated: 2026-12-23.
+
+## React web app retired
+
+The Flutter patient app now also runs in the browser at `/`, so all three apps are Flutter. The React code is kept on the `react-pwa` branch. See D34 to D37 in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+| Check | Command | Result (2026-12-23) |
+| --- | --- | --- |
+| Server and shared rules | `npm test` | 153 passed |
+| Flutter | `cd flutter_app && flutter analyze && flutter test` | No issues; 55 passed |
+| Android sync code against a real server | `npm run test:flutter-live` | 9 passed |
+| Both Flutter web apps in a browser | `npm run test:e2e` | 11 passed: 5 patient (CSP and no outside requests, staff turned away, journal saved offline and synced once, Help offline and signed out, no readable entry text in browser storage) and 6 staff. Run with the system's Google Chrome |
+| Dependencies | `npm audit` | 0 vulnerabilities |
+
+Not run for this change: the phone test on an emulator, the Docker build and the CI run.
+
 
 ## Flutter port
 

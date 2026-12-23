@@ -5,3 +5,4 @@ dist
 test-results
 playwright-report
 backups/*.sql
+flutter_app/web_dev_config.yaml

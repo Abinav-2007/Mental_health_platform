@@ -1,44 +1,29 @@
 // Flutter web app for professionals and admins, served at /staff/.
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ACCOUNTS, register } from './helpers.js';
+import { ACCOUNTS, button, ready, register, text, type } from './helpers.js';
 
-const ready = (page: Page) => expect(page.locator('flt-semantics-host, flutter-view').first()).toBeAttached();
-
-test('loads under its own CSP, fetches nothing from other origins, and is not hijacked by the React service worker', async ({ page, baseURL }) => {
+test('loads under its own CSP, fetches nothing from other origins, and is not taken over by the patient app\'s service worker', async ({ page, baseURL }) => {
   const external: string[] = [], problems: string[] = [];
   page.on('request', (r) => { if (!r.url().startsWith(baseURL!) && !/^(blob|data):/.test(r.url())) external.push(r.url()); });
   // A 401 is the normal answer to /auth/me while signed out.
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('401')) problems.push(m.text()); });
   page.on('pageerror', (e) => problems.push(e.message));
-  // Install the React app's service worker first, as on a laptop that already uses it.
+  // Install the patient app's service worker first, as on a laptop that already uses it.
   await page.goto('/');
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 30_000 }).toBe(true);
   problems.length = 0;
   await page.goto('/staff/');
   await ready(page);
+  await expect(page.locator('base')).toHaveAttribute('href', '/staff/');
   await page.waitForTimeout(1500);
   expect(external).toEqual([]);
   expect(problems).toEqual([]);
 });
 
-// Flutter draws its own fields and connects them on focus, so tests type like a person instead of setting values.
-async function type(field: Locator, text: string) {
-  await field.click();
-  await expect(field).toBeFocused();
-  await field.page().waitForTimeout(150);
-  await field.press('ControlOrMeta+A');
-  await field.page().keyboard.type(text);
-  await expect(field).toHaveValue(text);
-}
 async function choose(scope: Page | Locator, page: Page, label: RegExp, option: string) {
   await scope.getByRole('button', { name: label }).click();
   await page.getByRole('menuitem', { name: option }).click();
 }
-const button = (scope: Page | Locator, name: string | RegExp) => scope.getByRole('button', { name, exact: true });
-
-// Flutter repeats messages in a live region for screen readers, so look only at what is drawn.
-const text = (page: Page, t: string | RegExp) => page.locator('flt-semantics-host').getByText(t);
 
 async function staffLogin(page: Page, who: { email: string; password: string }) {
   await page.goto('/staff/');

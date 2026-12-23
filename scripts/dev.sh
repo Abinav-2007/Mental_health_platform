@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Starts the local database, the API server, the web app with live reload and, when `adb devices` lists a phone
-# or emulator, the Flutter app on each one. Ctrl+C stops everything this script started.
-# Usage: scripts/dev.sh            (API on 3000, web on 5173)
+# Starts the local database, the API server, the Flutter patient web app with hot reload and, when `adb devices`
+# lists a phone or emulator, the Flutter app on each one. Ctrl+C stops everything this script started.
+# Usage: scripts/dev.sh            (API on 3000, web app on 5173; build the staff app with npm run build:web)
 #        PORT=3001 scripts/dev.sh  (when 3000 is taken)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,7 +21,7 @@ if command -v adb > /dev/null; then
   mapfile -t devices < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
 fi
 if [ ${#devices[@]} -gt 0 ] && ! command -v flutter > /dev/null; then
-  echo "adb sees ${devices[*]} but flutter is not on PATH: starting only the web app." >&2
+  echo "adb sees ${devices[*]} but flutter is not on PATH." >&2
   devices=()
 fi
 
@@ -43,7 +43,7 @@ cleanup() {
     adb -s "$d" shell am force-stop "$APP_ID" > /dev/null 2>&1 || true
     adb -s "$d" reverse --remove "tcp:$PORT" > /dev/null 2>&1 || true
   done
-  kill -TERM 0 2> /dev/null || true # the whole process group: npm, tsx watch, vite, flutter and their children
+  kill -TERM 0 2> /dev/null || true # the whole process group: npm, tsx watch, flutter and their children
   wait 2> /dev/null || true
   if $started_db; then docker stop mindful-pg > /dev/null 2>&1 || true; fi
 }
@@ -57,12 +57,17 @@ until docker exec mindful-pg pg_isready -U mh -d mh > /dev/null 2>&1; do sleep 0
 # The server migrates and seeds on start.
 npm run -s dev:server &
 
+if ! command -v flutter > /dev/null; then
+  echo "flutter is not on PATH: only the API is running, on http://localhost:$PORT/api." >&2
+  wait
+  exit
+fi
 if [ ${#devices[@]} -eq 0 ]; then
-  API_PORT="$PORT" npm run -s dev:web
+  npm run -s dev:web
   exit
 fi
 
-API_PORT="$PORT" npm run -s dev:web &
+npm run -s dev:web < /dev/null &
 for _ in $(seq 120); do curl -sf "http://localhost:$PORT/api/health" > /dev/null && break; sleep 0.5; done
 for d in "${devices[@]}"; do adb -s "$d" reverse "tcp:$PORT" "tcp:$PORT" > /dev/null; done
 

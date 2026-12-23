@@ -12,7 +12,7 @@ class StaffSession extends Session {
   @override
   bool accepts(String role) => role == 'professional' || role == 'admin';
   @override
-  String get wrongRole => 'This page is for professionals and admins. To use Mindful for yourself, open the Mindful Android app, or the web app at the root of this address.';
+  String get wrongRole => 'This page is for professionals and admins. To use Mindful for yourself, open the Mindful Android app, or the Mindful web app at the root of this address.';
 
   void _set(SessionStatus s, Map<String, dynamic>? m) {
     status = s;

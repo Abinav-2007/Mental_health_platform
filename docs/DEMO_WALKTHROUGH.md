@@ -2,7 +2,7 @@
 
 Start with `docker compose up --build` and open <http://localhost:3000>. For a clean slate first, run `scripts/reset-demo.sh --yes`. Use Chrome or Edge. Two browser windows help (one normal, one private) for the professional and admin parts.
 
-This walkthrough uses the original web app. The professional and admin parts can also be shown at <http://localhost:3000/staff/>, and the patient parts in the [Android app](../README.md#android-app).
+The patient parts use the web app at <http://localhost:3000>, which is the same Flutter app as the [Android app](../README.md#android-app), so they can be shown on a phone too. The professional and admin parts use <http://localhost:3000/staff/>.
 
 Point out throughout: the grey **DEMO** banner, the red **Help** button on every screen, the **AI** indicator and the **sync** indicator in the header.
 
@@ -20,7 +20,7 @@ Point out throughout: the grey **DEMO** banner, the red **Help** button on every
 
 ## 3. Honest dashboard (2 min)
 
-1. **Me → Dashboard**. Asha's synthetic last week was worse than the week before, with two missing days. The report says so plainly ("This week looked harder than last… 2 days have no check-in"), points to Help, and never says "Great job!".
+1. **Dashboard** tab. Asha's synthetic last week was worse than the week before, with two missing days. The report says so plainly ("This week looked harder than last… 2 days have no check-in"), points to Help, and never says "Great job!".
 2. The 28-day chart shows missing days as gaps (never filled in); **Show as a table** gives the same data accessibly.
 3. **What helps me** compares next-day mood after activities and says it is an observation, not proof. Activity days are counted without streaks.
 
@@ -28,12 +28,12 @@ Point out throughout: the grey **DEMO** banner, the red **Help** button on every
 
 1. **Journal → New entry**: write "Worried about my exams and could not sleep. Feeling anxious." and **Save**.
 2. **Reflect on this**: a summary, a *possible* emotion, and links to activities. With AI off it says fixed rules were used and nothing was sent anywhere.
-3. **Correct it** → type "overwhelmed" → Save. Open **Me → About me**: "Sometimes feels overwhelmed (confirmed)" and "Exams or studies weigh on you (possible)", each with its source entry. **Remove** one: it will not be inferred again.
+3. **Correct it** → type "overwhelmed" → Save. Open **More → About me**: "Sometimes feels overwhelmed (confirmed)" and "Exams or studies weigh on you (possible)", each with its source entry. **Remove** one: it will not be inferred again.
 4. Back in the entry, **Delete**: the dialog explains that the reflection and About me items built only from it are deleted too, and that backups keep copies until rotated.
 
 ## 5. Offline (3 min)
 
-1. Open Chrome DevTools → Network → **Offline** (or turn off Wi-Fi).
+1. Open Chrome DevTools → Network → **Offline** (or stop the server). The app must have been opened online once, so its service worker has cached it.
 2. Reload the page: the app still opens, says you're offline, and the header shows **Offline**.
 3. Write a journal entry and update today's check-in. The header shows "Offline · 2 to sync"; entries show **Not synced yet**. **Help** still works.
 4. Go back online: the header changes to **Synced**. Each entry reaches the server exactly once.
@@ -46,21 +46,21 @@ Point out throughout: the grey **DEMO** banner, the red **Help** button on every
 
 ## 7. Consent centre (1 min)
 
-1. **Me → Consent centre**: four purposes, all off by default except the demo's sharing consent for Asha.
+1. **More → Consent centre**: four purposes, all off by default except the demo's sharing consent for Asha.
 2. Switch on **Chat with AI**: the AI disclosure appears first ("sent to Google's free Gemini service… Don't enter real personal information"). With AI_MODE=off it explains AI is switched off for this demo.
 3. The append-only history shows every change.
 
 ## 8. Professional session and share pack (4 min)
 
-1. **Me → Professional sessions**: Asha has a completed session with Dr. Meera Iyer (DEMO), a shared remark from her, and a share pack that expires seven days after the session.
+1. **More → Professional sessions**: Asha has a completed session with Dr. Meera Iyer (DEMO), a shared remark from her, and a share pack that expires seven days after the session.
 2. Under **Available professionals**, open a slot list and **Request** a session. Then **Create share pack** for it: choose check-ins and the weekly report (and specific journal entries if you like). The professional gets a frozen snapshot.
-3. In a private window sign in as `dr.meera@demo.local` / `DemoPro#2026`. **Sessions**: confirm Asha's request; add a shared remark and a private note. **Share packs**: open the pack read-only (countdown, no download).
+3. In a private window open <http://localhost:3000/staff/> and sign in as `dr.meera@demo.local` / `DemoPro#2026`. **Sessions**: confirm Asha's request; add a shared remark and a private note. **Share packs**: open the pack read-only (countdown, no download).
 4. Back as Asha, reload Sessions: the pack shows "Viewed 1 time" with the time. **Revoke** it. In the professional window, reopening it is refused.
 5. Also show: **Availability** (add a slot) and **Profile** (credential changes send the profile back to verification).
 
 ## 9. Admin (2 min)
 
-1. Sign in as `admin@demo.local` / `DemoAdmin#2026`.
+1. At <http://localhost:3000/staff/>, sign in as `admin@demo.local` / `DemoAdmin#2026`.
 2. **Verification**: Kiran Das (DEMO) is pending. **Record decision** requires the evidence checked.
 3. **Content**: quotes, daily exercises, the question bank (sensitive questions asked at most weekly) and sounds with licence records (all generated on the device, CC0).
 4. **Events**: each listing has a source, last-verified date and expiry; **Expire now** hides it from users.
@@ -69,9 +69,9 @@ Point out throughout: the grey **DEMO** banner, the red **Help** button on every
 
 ## 10. Events, app lock, export and delete (2 min)
 
-1. As Asha: **Me → Events near you**, choose Chennai; then Delhi to see the empty state with national resources. Location never leaves the device.
-2. **Me → Settings**: set a PIN under **App lock**, reload: the app is locked (Help still reachable). Reminders always say only "Time for your check-in".
-3. **Download JSON** and **Download PDF** export everything. **Delete my account** needs the password and typing DELETE; it explains backup retention.
+1. As Asha: **More → Events near you**, choose Chennai; then Delhi to see the empty state with national resources. Location never leaves the device.
+2. **More → Settings and your data**: set a PIN under **App lock**, reload: the app is locked (Help still reachable). Reminders always say only "Time for your check-in".
+3. **Export as JSON** and **Export as PDF** download everything. **Delete my account** needs the password and typing DELETE; it explains backup retention.
 
 ## Honest limits to state during the demo
 

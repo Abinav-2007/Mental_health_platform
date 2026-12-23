@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/remote.dart';
 import '../core/shared.dart';
 import '../core/ui.dart';
+import 'platform.dart';
 import 'widgets.dart';
 
 const eventCategories = {'cultural': 'Cultural', 'religious': 'Religious', 'anti_narcotics': 'Anti-narcotics awareness', 'mental_health': 'Mental-health initiatives', 'community': 'Community', 'wellness': 'Wellness'};
@@ -85,7 +86,7 @@ class _EventsPageState extends State<EventsPage> {
   Widget build(BuildContext context) {
     final city = cities.where((c) => c['name'] == _place?['name']).firstOrNull?['name'] as String?;
     return AppPage(title: 'Events near you', children: [
-      const Muted('Curated by the admin team, with a source link and the date each listing was last checked. Your location never leaves this phone, and nothing about which events you save or attend is recorded on the server.'),
+      const Muted('Curated by the admin team, with a source link and the date each listing was last checked. Your location never leaves $thisDevice, and nothing about which events you save or attend is recorded on the server.'),
       SectionCard(children: [
         Select<String?>('City', value: city, options: {null: 'Choose a city…', for (final c in cities) c['name']: c['name']}, onChanged: (n) => _choose(cities.where((c) => c['name'] == n).firstOrNull)),
         Select('Category', value: _category, options: const {'': 'All categories', ...eventCategories}, onChanged: (v) => setState(() => _category = v)),
@@ -127,7 +128,7 @@ class _EventsPageState extends State<EventsPage> {
             OutlinedButton.icon(
               onPressed: () => _toggle(e['id']),
               icon: Icon(_saved.contains(e['id']) ? Icons.bookmark : Icons.bookmark_border),
-              label: Text(_saved.contains(e['id']) ? 'Saved on this phone' : 'Save on this phone'),
+              label: Text(_saved.contains(e['id']) ? 'Saved on $thisDevice' : 'Save on $thisDevice'),
             ),
             TextButton(onPressed: () => openUrl(context, e['source_url']), child: const Text('Source')),
           ]),

@@ -28,8 +28,10 @@ if (!cfg.sessionSecret) {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const webDir = process.env.WEB_DIR ?? path.resolve(here, '../../web');
-const staffDir = process.env.STAFF_DIR ?? path.resolve(here, '../../staff');
+// Built by scripts/build-web.sh into dist/, next to the compiled server; `tsx watch` runs from server/ and uses ../dist.
+const dist = path.basename(path.resolve(here, '../..')) === 'dist' ? path.resolve(here, '../..') : path.resolve(here, '../dist');
+const webDir = process.env.WEB_DIR ?? path.join(dist, 'web');
+const staffDir = process.env.STAFF_DIR ?? path.join(dist, 'staff');
 const { app, gateway } = createApp(pool, cfg, { webDir, staffDir });
 app.listen(cfg.port, () => {
   console.log(`Demo running at http://localhost:${cfg.port}  (AI: ${JSON.stringify(gateway.status())})`);

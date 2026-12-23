@@ -14,6 +14,7 @@ import 'dashboard.dart';
 import 'events.dart';
 import 'journal.dart';
 import 'lock.dart';
+import 'platform.dart';
 import 'privacy.dart';
 import 'session.dart';
 import 'sessions.dart';
@@ -65,7 +66,7 @@ class MorePage extends StatelessWidget {
   Widget build(BuildContext context) => PageBody(children: [
         LinkTile(title: 'Professional sessions', subtitle: 'Book a session, manage share packs and see remarks.', icon: Icons.groups_outlined, onTap: () => push(context, const SessionsPage())),
         LinkTile(title: 'Chat', subtitle: 'An AI companion to help you reflect. Not a person, not monitored.', icon: Icons.chat_bubble_outline, onTap: () => push(context, const ChatPage())),
-        LinkTile(title: 'Events near you', subtitle: 'Checked local listings. Your location stays on this phone.', icon: Icons.event_outlined, onTap: () => push(context, const EventsPage())),
+        LinkTile(title: 'Events near you', subtitle: 'Checked local listings. Your location stays on $thisDevice.', icon: Icons.event_outlined, onTap: () => push(context, const EventsPage())),
         LinkTile(title: 'About me', subtitle: 'What the app thinks it knows about you. Edit or remove anything.', icon: Icons.badge_outlined, onTap: () => push(context, const AboutMePage())),
         LinkTile(title: 'Consent centre', subtitle: 'Choose what may be sent to AI or shared with a professional.', icon: Icons.privacy_tip_outlined, onTap: () => push(context, const ConsentPage())),
         LinkTile(title: 'Settings and your data', subtitle: 'Goals, app lock, reminders, export, deletion and signing out.', icon: Icons.settings_outlined, onTap: () => push(context, const SettingsPage())),

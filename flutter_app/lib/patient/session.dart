@@ -2,14 +2,15 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/api.dart';
 import '../core/session.dart';
 import '../core/shared.dart';
 import 'local.dart';
+import 'platform.dart';
 import 'reminders.dart';
-import 'settings.dart';
 import 'sync.dart';
 import 'widgets.dart';
 
@@ -19,8 +20,12 @@ class PatientSession extends Session {
     api.online.addListener(_onlineChanged);
   }
 
+  /// In a browser the cookie belongs to the browser; on Android the app keeps it in the vault.
   static Future<PatientSession> create(String server, Vault vault) async => PatientSession(
-      Api(server, cookie: await vault.read('cookie'), onCookie: (c) => vault.write('cookie', c)), vault, reminders: Reminders(), onSignedOut: clearExports);
+      kIsWeb ? Api(server) : Api(server, cookie: await vault.read('cookie'), onCookie: (c) => vault.write('cookie', c)),
+      vault,
+      reminders: makeReminders(),
+      onSignedOut: clearExports);
 
   final Vault vault;
   final String? dbDir;
@@ -40,7 +45,7 @@ class PatientSession extends Session {
   @override
   bool accepts(String role) => role == 'user';
   @override
-  String get wrongRole => 'This app is for people using Mindful for themselves. Professionals and admins sign in on a computer, at /staff/ on the Mindful server.';
+  String get wrongRole => 'This app is for people using Mindful for themselves. Professionals and admins sign in at /staff/ on the Mindful server.';
 
   void _onlineChanged() {
     if (api.online.value && status == SessionStatus.signedIn && !_confirmed) unawaited(_confirm());

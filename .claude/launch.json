@@ -16,7 +16,7 @@
       "name": "web",
       "runtimeExecutable": "env",
       "runtimeArgs": [
-        "API_PORT=3001",
+        "PORT=3000",
         "npm",
         "run",
         "dev:web"

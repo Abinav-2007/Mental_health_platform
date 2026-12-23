@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.4, cache: true }
-      - run: npm run build:staff
+      - run: npm run build:web
       - run: npm run test:flutter-live
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -94,4 +94,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up --build --wait
-      - run: curl -sf http://localhost:3000/staff/ | grep -q 'base href="/staff/"' && curl -sf http://localhost:3000/ > /dev/null
+      - run: curl -sf http://localhost:3000/staff/ | grep -q 'base href="/staff/"' && curl -sf http://localhost:3000/ | grep -q 'base href="/"' && curl -sf http://localhost:3000/sqlite3.wasm > /dev/null

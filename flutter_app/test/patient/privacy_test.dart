@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mindful/core/help.dart';
 import 'package:mindful/core/session.dart';
 import 'package:mindful/core/shared.dart';
+import 'package:mindful/patient/platform.dart';
 import 'package:mindful/patient/privacy.dart';
 import 'package:mindful/patient/reminders.dart';
 import 'package:mindful/patient/sessions.dart';

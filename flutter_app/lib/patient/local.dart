@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -61,7 +62,8 @@ class LocalStore {
     if (rawKey != null) await vault.write(_keyName(userId), rawKey);
     final k = rawKey ?? await vault.read(_keyName(userId));
     if (k == null) return null;
-    final db = await openDatabase(await _path(userId, dir), version: 1, singleInstance: false, onCreate: (db, _) async {
+    // The web factory shares one SQLite instance across connections, so it refuses a second one; Android keeps them separate.
+    final db = await openDatabase(await _path(userId, dir), version: 1, singleInstance: kIsWeb, onCreate: (db, _) async {
       await db.execute('create table records (id text primary key, kind text not null, rev integer not null, pending integer not null, enc blob not null)');
       await db.execute('create index records_kind on records (kind)');
       await db.execute('create table outbox (seq integer primary key autoincrement, change_id text unique not null, id text not null, kind text not null, base_rev integer not null, deleted integer not null, enc blob)');

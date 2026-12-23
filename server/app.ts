@@ -80,25 +80,24 @@ export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   app.use('/api', journalRoutes(pool, gateway));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
 
-  // Flutter web app for professionals and admins. Its engine needs WebAssembly and inline styles, on this path only.
+  // Both web apps are Flutter. Its engine needs WebAssembly and inline styles; sounds play from data: URLs.
+  // File names are not hashed, so nothing is cached without checking with the server first.
+  const flutterCsp = helmet.contentSecurityPolicy({ directives: {
+    ...csp, scriptSrc: ["'self'", "'wasm-unsafe-eval'"], styleSrc: ["'self'", "'unsafe-inline'"], mediaSrc: ["'self'", 'data:'],
+  } });
+  const noCache = { setHeaders: (res: express.Response) => { res.set('Cache-Control', 'no-cache'); } };
+
+  // Professionals and admins.
   const staffDir = opts.staffDir;
   if (staffDir && existsSync(staffDir)) {
-    app.use('/staff',
-      helmet.contentSecurityPolicy({ directives: { ...csp, scriptSrc: ["'self'", "'wasm-unsafe-eval'"], styleSrc: ["'self'", "'unsafe-inline'"] } }),
-      express.static(staffDir, { setHeaders: (res) => { res.set('Cache-Control', 'no-cache'); } }), // file names are not hashed
-      (_req, res) => { res.status(404).end(); });
+    app.use('/staff', flutterCsp, express.static(staffDir, noCache), (_req, res) => { res.status(404).end(); });
   }
 
+  // People using Mindful for themselves; the same app as on Android. Any other path opens the app.
   const webDir = opts.webDir;
   if (webDir && existsSync(webDir)) {
-    app.use(express.static(webDir, {
-      setHeaders: (res, file) => {
-        // The service worker and its manifest must never be cached stale; hashed assets can be cached forever.
-        if (/sw\.js$|registerSW\.js$|manifest\.webmanifest$|index\.html$/.test(file)) res.set('Cache-Control', 'no-cache');
-        else if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
-      },
-    }));
-    app.get(/^\/(?!api\/).*/, (_req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(webDir, 'index.html')); });
+    app.use(flutterCsp, express.static(webDir, noCache));
+    app.get(/^\/(?!api\/|staff\/).*/, (_req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(webDir, 'index.html')); });
   }
   app.use(errorHandler);
   return { app, gateway };

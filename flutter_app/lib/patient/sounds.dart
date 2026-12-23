@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/ui.dart';
 import 'activities.dart';
+import 'platform.dart';
 import 'widgets.dart';
 
 const _rate = 22050;
@@ -149,7 +150,7 @@ class _SoundsPageState extends State<SoundsPage> with ActivityLog {
       if (mounted) {
         setState(() {
           _playing = null;
-          _error = 'This phone could not play the sound. Please try again.';
+          _error = '${thisDevice[0].toUpperCase()}${thisDevice.substring(1)} could not play the sound. Please try again.';
         });
       }
       await player.dispose();

@@ -13,7 +13,7 @@ Self-review by the builder on 2026-12-20 for the T5 gate. It is **not** an indep
 | V4 Access control | Deny by default (`requireRole` per router); object-level checks by `user_id`; pros only via bookings; packs via `packReadableBy` | Pass | I: isolation, auth, professional, admin |
 | V4.2 CSRF | `SameSite=Strict` + mandatory `x-mh-client` header on POST/PUT/PATCH/DELETE | Pass | I: auth "requires the CSRF client header" |
 | V5 Validation | `zod` schemas on every body/query; UUIDs validated; event links restricted to http(s) | Pass | I: auth, sync "rejects…", admin "creates and expires events" |
-| V5.3 Output encoding / XSS | React escaping; no `dangerouslySetInnerHTML`; CSP `default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'` | Pass | I: auth "sends security headers" |
+| V5.3 Output encoding / XSS | Both web apps are Flutter: text is drawn by the engine, never inserted as HTML. CSP `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; frame-ancestors 'none'` on the apps (D33, D34) and `script-src 'self'` on `/api` | Pass | I: auth "sends security headers" |
 | V5.3 SQL injection | Parameterised queries only | Pass | Code review: no string-built SQL with user input (one fixed list of table names in a test only) |
 | V7 Errors and logging | Generic 500 messages; logs carry stack traces but no request bodies; AI log is content-free; audit log content-free | Pass with note | PostgreSQL error messages in stack traces can include a value (e.g. a duplicate key); acceptable for a local demo |
 | V8 Data protection | Private by default; consent ledger; export and delete; `Cache-Control: no-store` on exports and pack views; on-device data encrypted at rest after sign-out | Pass with limits | No server-side encryption at rest: an operator can read content (stated in UI and docs) |
@@ -22,7 +22,7 @@ Self-review by the builder on 2026-12-20 for the T5 gate. It is **not** an indep
 | V12 Files | No file uploads | N/A | |
 | V13 API | JSON only, 1 MB body limit, consistent error shape | Pass | |
 | V14 Configuration | `helmet` headers; `x-powered-by` off; secrets from env or generated into the DB; `.env` git-ignored; container runs as `node` (non-root); port bound to `127.0.0.1` | Pass | `Dockerfile`, `docker-compose.yml` |
-| V14.2 Dependencies | `npm audit --omit=dev`: 0 vulnerabilities. Full `npm audit`: 4 moderate in build-time tooling (`glob`/`minimatch` via the PWA build), not shipped | Pass with note | Run on 2026-12-20 |
+| V14.2 Dependencies | `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities. The 4 moderate findings in the PWA build tooling (2026-12-20) went with the React app | Pass | Run on 2026-12-23 |
 
 ## Findings fixed during the review and testing
 
