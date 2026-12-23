@@ -132,10 +132,10 @@ find('Synced', timeout=40)
 shot('02-today')
 
 step('look at each screen')
-for i, name in enumerate(['Journal', 'Activities', 'Dashboard', 'More'], 3):
+for i, name in enumerate(['Journal', 'Activities', 'Chat', 'Me'], 3):
     tab(name)
     shot(f'0{i}-{name.lower()}')
-for i, (name, title) in enumerate([('Professional sessions', 'sessions'), ('Chat', 'chat'), ('Events near you', 'events'), ('About me', 'about-me'), ('Consent centre', 'consent')], 7):
+for i, (name, title) in enumerate([('Self reflection', 'self-reflection'), ('Dashboard', 'dashboard'), ('Professional sessions', 'sessions'), ('Events near you', 'events'), ('About me', 'about-me'), ('Consent centre', 'consent')], 7):
     tap(name)
     time.sleep(1)
     shot(f'{i:02}-{title}')
@@ -180,9 +180,11 @@ d.press('back')
 kill()
 start()
 find('Offline · 1 to sync', timeout=60)
-tab('Dashboard')
+tab('Me')
+tap('Dashboard')
 find('last updated', timeout=20)
 shot('16-dashboard-offline')
+d.press('back')
 tab('Journal')
 find(TITLE)
 find('Not synced yet')
