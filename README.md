@@ -12,7 +12,10 @@ A local, offline-first wellness companion for adults in India, demonstrated enti
 
 ## Contents
 
-- [Features](#features)
+- [Themes](#themes)
+- [Architecture](#architecture)
+- [Core features](#core-features)
+- [Privacy management](#privacy-management)
 - [Technology](#technology)
 - [Quick start](#quick-start)
 - [Android app](#android-app)
@@ -25,28 +28,79 @@ A local, offline-first wellness companion for adults in India, demonstrated enti
 - [Status and limitations](#status-and-limitations)
 - [Documentation](#documentation)
 
-## Features
+## Themes
+
+The project is built around five promises. Each one shapes code, not only wording.
+
+| Theme | What it means in the app |
+| --- | --- |
+| Help is always one tap away | A red Help button on every patient page, working offline and signed out. Tele-MANAS (14416) and 112 are the default route |
+| Private by default | No consent means no AI and no sharing. Data stays on the device and a local server; there is no cloud |
+| AI is optional and off by default | Every feature works on fixed rules. AI is used only after a per-purpose opt-in |
+| Honest about bad weeks | The weekly report does not cheer a hard week, and quotes are suppressed on hard days |
+| Missing data is never invented | Gaps in charts and reports are shown and stated as gaps |
+
+The visual theme is a calm, light palette (soft off-white background, deep green brand colour, red reserved for Help and danger), shared by the React app (`web/src/styles.css`) and the Flutter apps (`flutter_app/lib/core/theme.dart`). Touch targets are at least 48 px, motion follows the system's reduced-motion setting, and every screen carries a DEMO label while synthetic data is in use. There is no dark mode.
+
+## Architecture
+
+```text
+ Android app (Flutter)        Original web app (React PWA)       Staff web app (Flutter web)
+ encrypted SQLite + outbox     encrypted IndexedDB + outbox       therapists and admins
+          \                              |                              /
+           \____________ HTTPS/JSON, session cookie, CSRF header ______/
+                                         |
+                         Express 5 API (server/), Zod on every body
+     auth + roles | consent ledger | sync + records | wellbeing | sessions + share packs | admin
+                                         |                         \
+                                  PostgreSQL 16                  AI gateway (server/ai/)
+                     users, records (JSONB), consent events,     off | Gemini | Ollama
+                     share packs, view log, audit log, sessions
+```
+
+- **Offline first.** Clients write to an encrypted local store first; an outbox sends idempotent changes to `/api/sync` with a base revision. Retries never duplicate data, and concurrent edits come back as explicit conflicts with both versions.
+- **Safety before intelligence.** `shared/safety.ts` is one pure rule set, used by the browser, the server and (as generated Dart in `shared_data.g.dart`) the Flutter apps. It runs on every chat message before any AI and replaces the reply with a fixed help card when it finds risk.
+- **One AI gateway.** The only place that calls a provider. It checks consent before the call and before saving the result, strips identifiers, wraps user text as untrusted data, enforces a JSON schema, filters unsafe output and falls back to rules after a timeout.
+- **Least-privilege roles.** `requireRole` guards every router. Professionals see only their own clients, and only through share packs. Admin routes select no user-content columns.
+- **One deployment.** Docker Compose runs the API and the database on one machine, bound to `127.0.0.1`. The planned next step is a self-hosted edge box (Raspberry Pi 5 class) on a clinic or campus network.
+
+## Core features
 
 ### For users
 
 | Area | What it does |
 | --- | --- |
-| Check-in | Short adaptive daily check-in, daily exercise and habit ticks |
-| Journal | Offline-first entries with conflict handling; optional, correctable reflection per entry |
-| Activities | Breathing, sounds, focus game and thought record, with optional before and after mood taps |
-| Chat | Scoped companion; a fixed-rule risk check runs first and shows a help card when needed |
-| Dashboard | Weekly report, "what helps me" and a quote that is gentle on hard days |
-| Events | Curated local events, filtered by city or rounded location on the device |
-| Sessions | Request-based booking; frozen, expiring and revocable share packs; view log |
-| Privacy | Consent centre, "About me" editing, JSON and PDF export, account deletion, app lock (PIN) |
+| Today (check-in) | Short adaptive daily check-in (five core ratings, optional extras), a daily exercise and habit ticks |
+| Journal | Offline-first entries with conflict handling; optional, correctable AI reflection per entry, marked "possible" |
+| Activities | Paced breathing, synthesised sounds, a focus game and a thought record, with optional before and after mood taps |
+| Chat | Scoped companion labelled "AI, not a person. Not monitored."; the fixed risk check runs first and shows a help card when needed |
+| Dashboard | Honest weekly report, a 28-day chart with gaps for missing days, "what helps me" and a quote that steps aside on hard days |
+| Events | Curated local events, filtered by city or by a rounded location on the device only |
+| Sessions | Request-based booking with verified professionals; frozen, expiring and revocable share packs with a view log |
+| Reminders | Daily check-in reminder; on Android it also arrives when the app is closed |
 | Help | Always available, including offline, with an optional trusted-person shortcut stored only on the device |
 
 ### For professionals and administrators
 
 | Role | What it does |
 | --- | --- |
-| Professional | Manage availability and bookings, read active share packs, write shared remarks and private notes |
-| Admin | Verify professionals and manage events and content; never receives user content |
+| Professional | Manage profile, availability and bookings; read active share packs; write shared remarks and private notes |
+| Admin | Verify professionals and manage events, quotes and exercises; never receives user content |
+
+## Privacy management
+
+| Control | How it works |
+| --- | --- |
+| Consent centre | Four purposes, each off until the user turns it on: P1 journal reflection with AI, P2 personalisation with AI, P3 chat with AI, P4 sharing with professionals. Each change is appended to a ledger that a database trigger keeps append-only; the latest entry wins and withdrawal takes effect at once |
+| Share packs | The user picks the date range and sections. The pack is a frozen snapshot that expires (by default 7 days after the session) and can be revoked; turning P4 off blocks every pack. Every professional view is logged and shown to the user |
+| About me | Everything the app has learned about the user, with its source. Each item can be confirmed, corrected or removed, and a removed item is not inferred again |
+| Derived-data deletion | Deleting a record also deletes what was derived from it, such as reflections and About me sources. The app warns when the record is in an active share pack |
+| Export | Full download as JSON or PDF (`/api/account/export.json`, `/api/account/export.pdf`) |
+| Account deletion | Removes the account and its data from the live database at once. Copies in backups made earlier remain until those backups are rotated out, and the app says so |
+| On-device encryption | Android: AES-GCM with a per-account key in the Android Keystore, removed at sign-out. React app: AES-GCM in IndexedDB |
+| App lock | Optional PIN, hashed with PBKDF2 inside the encrypted store; locks at start and after 5 minutes in the background. A forgotten PIN means signing in again |
+| Location | Events use a city picker or a rounded location filtered on the device; location is never sent to the server |
+| AI data handling | Identifiers are stripped before any provider call. `AI_MODE=local` keeps all text on the machine |
 
 ## Technology
 
@@ -176,7 +230,15 @@ Production build and start:
 npm run build && npm start
 ```
 
-For live reload, run these in two terminals. Vite serves on port 5173 and proxies `/api` to port 3000.
+For live reload of everything at once (the database in Docker on port 5433, the API, the web app and, when `adb devices` lists a phone or emulator, the Flutter app on it), run:
+
+```bash
+scripts/dev.sh
+```
+
+Use `PORT=3001 scripts/dev.sh` when port 3000 is taken. `Ctrl+C` stops what the script started.
+
+To run the parts yourself instead, use two terminals. Vite serves on port 5173 and proxies `/api` to port 3000.
 
 ```bash
 npm run dev:server
@@ -242,7 +304,7 @@ These scripts act on the Docker deployment. Normal startup never deletes data.
 | `flutter_app/` | Flutter apps: `lib/patient/` (Android), `lib/staff/` (web) and `lib/core/` (shared by both) |
 | `web/` | React PWA: encrypted local store, sync engine, app lock and pages |
 | `tests/` | `unit/`, `integration/`, `e2e/` and `eval/` |
-| `scripts/` | Backup, restore, reset, evaluation, load and smoke scripts |
+| `scripts/` | Dev launcher, backup, restore, reset, evaluation, load, smoke and phone-test scripts |
 | `docs/` | Requirements, decisions, threat model, security review and walkthrough |
 
 ## Status and limitations

@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "server",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_URL=postgres://mh:mh@127.0.0.1:5433/mh",
+        "npm",
+        "run",
+        "dev:server"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "API_PORT=3001",
+        "npm",
+        "run",
+        "dev:web"
+      ],
+      "port": 5173
+    }
+  ]
+}
