@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Starts the local database, the API server, the Flutter patient web app with hot reload and, when `adb devices`
-# lists a phone or emulator, the Flutter app on each one. Ctrl+C stops everything this script started.
-# Usage: scripts/dev.sh            (API on 3000, web app on 5173; build the staff app with npm run build:web)
+# lists a phone or emulator, the Flutter app on each one. The staff app is rebuilt when out of date.
+# Ctrl+C stops everything this script started.
+# Usage: scripts/dev.sh            (API on 3000 with the staff app at /staff/, patient web app on 5173)
 #        PORT=3001 scripts/dev.sh  (when 3000 is taken)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -53,6 +54,15 @@ trap 'exit 130' INT TERM
 until docker exec mindful-pg pg_isready -U mh -d mh > /dev/null 2>&1; do sleep 0.5; done
 
 [ -d node_modules ] || npm ci
+
+# The staff app is served as a release build from dist/staff, which the server only looks for when it starts:
+# rebuild it first when it is missing or older than the Flutter code.
+if command -v flutter > /dev/null; then
+  if [ ! -f dist/staff/index.html ] || [ -n "$(find flutter_app/lib flutter_app/web flutter_app/pubspec.yaml flutter_app/pubspec.lock -newer dist/staff/index.html -print -quit)" ]; then
+    echo "Building the staff app for /staff/ (about a minute)..." >&2
+    scripts/build-web.sh staff > /dev/null
+  fi
+fi
 
 # The server migrates and seeds on start.
 npm run -s dev:server &

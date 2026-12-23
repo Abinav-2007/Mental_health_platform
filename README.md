@@ -238,7 +238,7 @@ For live reload of everything at once (the database in Docker on port 5433, the 
 scripts/dev.sh
 ```
 
-Use `PORT=3001 scripts/dev.sh` when port 3000 is taken. `Ctrl+C` stops what the script started.
+The staff app at <http://localhost:3000/staff/> is a release build; the script rebuilds it first when it is missing or older than the Flutter code. Use `PORT=3001 scripts/dev.sh` when port 3000 is taken. `Ctrl+C` stops what the script started.
 
 To run the parts yourself instead, use two terminals. The second runs the Flutter patient web app with hot reload on port 5173 and passes `/api` on to port 3000 (set `PORT` if the API is elsewhere).
 
