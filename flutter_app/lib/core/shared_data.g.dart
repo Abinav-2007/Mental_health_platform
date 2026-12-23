@@ -110,6 +110,10 @@ const Map<String, dynamic> sharedData = {
     "exercise": {
       "title": "Daily exercise",
       "blurb": "Today's short introspection prompt or task."
+    },
+    "yoga": {
+      "title": "Yoga & meditation",
+      "blurb": "Guided poses and breathing chosen for your mood and stress."
     }
   },
   "consentPurposes": [

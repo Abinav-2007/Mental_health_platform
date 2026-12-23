@@ -16,6 +16,7 @@ import 'journal.dart';
 import 'lock.dart';
 import 'platform.dart';
 import 'privacy.dart';
+import 'reflect.dart';
 import 'session.dart';
 import 'sessions.dart';
 import 'settings.dart';
@@ -64,8 +65,9 @@ class MorePage extends StatelessWidget {
   const MorePage({super.key});
   @override
   Widget build(BuildContext context) => PageBody(children: [
+        LinkTile(title: 'Self reflection', subtitle: 'Books to track and read, and yoga and meditation for how you feel.', icon: Icons.auto_stories_outlined, onTap: () => push(context, const SelfReflectionPage())),
+        LinkTile(title: 'Dashboard', subtitle: 'Your week, trends and what seems to help.', icon: Icons.insights_outlined, onTap: () => push(context, Scaffold(appBar: AppBar(title: Semantics(header: true, child: const Text('Dashboard')), actions: const [HelpButton(), SizedBox(width: 12)]), body: const DashboardPage()))),
         LinkTile(title: 'Professional sessions', subtitle: 'Book a session, manage share packs and see remarks.', icon: Icons.groups_outlined, onTap: () => push(context, const SessionsPage())),
-        LinkTile(title: 'Chat', subtitle: 'An AI companion to help you reflect. Not a person, not monitored.', icon: Icons.chat_bubble_outline, onTap: () => push(context, const ChatPage())),
         LinkTile(title: 'Events near you', subtitle: 'Checked local listings. Your location stays on $thisDevice.', icon: Icons.event_outlined, onTap: () => push(context, const EventsPage())),
         LinkTile(title: 'About me', subtitle: 'What the app thinks it knows about you. Edit or remove anything.', icon: Icons.badge_outlined, onTap: () => push(context, const AboutMePage())),
         LinkTile(title: 'Consent centre', subtitle: 'Choose what may be sent to AI or shared with a professional.', icon: Icons.privacy_tip_outlined, onTap: () => push(context, const ConsentPage())),
@@ -79,8 +81,8 @@ class _ShellState extends State<Shell> {
     ('Today', Icons.wb_sunny_outlined, Icons.wb_sunny, const TodayPage()),
     ('Journal', Icons.book_outlined, Icons.book, JournalPage(onToday: showToday)),
     ('Activities', Icons.self_improvement_outlined, Icons.self_improvement, ActivitiesPage(onToday: showToday)),
-    ('Dashboard', Icons.insights_outlined, Icons.insights, const DashboardPage()),
-    ('More', Icons.menu, Icons.menu, const MorePage()),
+    ('Chat', Icons.chat_bubble_outline, Icons.chat_bubble, const ChatPage()),
+    ('Me', Icons.person_outline, Icons.person, const MorePage()),
   ];
   int _tab = 0;
   final _visited = {0};
@@ -92,7 +94,27 @@ class _ShellState extends State<Shell> {
         canPop: _tab == 0,
         onPopInvokedWithResult: (didPop, _) => didPop ? null : setState(() => _tab = 0),
         child: Scaffold(
-          appBar: AppBar(title: Semantics(header: true, child: Text(_tab == 0 ? 'Mindful' : _tabs[_tab].$1)), actions: const [SyncPill(), SizedBox(width: 8), HelpButton(), SizedBox(width: 12)]),
+          // Chat brings its own app bar, with its clear-history button.
+          appBar: _tabs[_tab].$1 == 'Chat'
+              ? null
+              : AppBar(
+                  title: Semantics(
+                    header: true,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_tab == 0) ...[
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(color: Palette.brand, borderRadius: BorderRadius.circular(9)),
+                          child: const Icon(Icons.spa_outlined, color: Colors.white, size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(child: Text(_tab == 0 ? 'Mindful' : _tabs[_tab].$1, overflow: TextOverflow.ellipsis)),
+                    ]),
+                  ),
+                  actions: const [SyncPill(), SizedBox(width: 8), HelpButton(), SizedBox(width: 12)],
+                ),
           body: Column(children: [
             const _SyncMessages(),
             Expanded(

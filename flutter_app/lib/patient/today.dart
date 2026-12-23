@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/help.dart';
@@ -6,7 +7,10 @@ import '../core/remote.dart';
 import '../core/shared.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'aquarium.dart';
+import 'integrations.dart';
 import 'journal.dart';
+import 'platform.dart';
 import 'widgets.dart';
 
 const _core = [
@@ -23,16 +27,39 @@ class TodayPage extends StatelessWidget {
   Widget build(BuildContext context) => PageBody(children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 12, top: 4),
-          child: Semantics(header: true, child: Text('Hello, ${patientOf(context).user['display_name']}.', style: Theme.of(context).textTheme.headlineSmall)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.wb_sunny_outlined, size: 16, color: Palette.brand),
+              const SizedBox(width: 6),
+              Text(DateFormat('EEEE, d MMMM').format(DateTime.now()).toUpperCase(), style: const TextStyle(color: Palette.brand, fontWeight: FontWeight.w700, letterSpacing: 1.2, fontSize: 13)),
+            ]),
+            const SizedBox(height: 4),
+            Semantics(header: true, child: Text('Hello, ${patientOf(context).user['display_name']}.', style: Theme.of(context).textTheme.headlineSmall)),
+            const Text('A little care goes a long way.', style: TextStyle(color: Palette.muted)),
+          ]),
         ),
         const _Extras(),
-        const SectionCard(title: 'Daily check-in', children: [CheckinForm()]),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 18)),
+          onPressed: () => push(context, const CheckinPage()),
+          child: const Row(children: [Icon(Icons.favorite_border, size: 20), SizedBox(width: 10), Expanded(child: Text('Start a check-in')), Icon(Icons.arrow_forward, size: 20)]),
+        ),
+        const SizedBox(height: 16),
+        const _Quests(),
+        const SectionCard(title: 'Little habits', children: [Habits()]),
         const SectionCard(title: "Today's exercise", children: [DailyExercise()]),
-        const SectionCard(title: 'Habits', children: [Habits()]),
         LinkTile(title: 'Write in your journal', icon: Icons.edit_note, onTap: () => push(context, const JournalEditor())),
+        const _Thought(),
       ]);
 }
 
+class CheckinPage extends StatelessWidget {
+  const CheckinPage({super.key});
+  @override
+  Widget build(BuildContext context) => const AppPage(title: 'Daily check-in', children: [CheckinForm()]);
+}
+
+/// Hard-day message and the aquarium, which stays out of the way on a hard day: no coins or fish then.
 class _Extras extends StatelessWidget {
   const _Extras();
   @override
@@ -43,8 +70,103 @@ class _Extras extends StatelessWidget {
             const SizedBox(height: 10),
             FilledButton(style: FilledButton.styleFrom(backgroundColor: Palette.help), onPressed: () => push(context, const HelpPage()), child: const Text('See who you can contact')),
           ]),
+        if (d['hard_today'] != true) AquariumCard(version: sync.version),
+      ]));
+}
+
+class _Thought extends StatelessWidget {
+  const _Thought();
+  @override
+  Widget build(BuildContext context) => SyncBuilder((context, sync) => Remote('/dashboard?today=${todayLocal()}', cacheKey: 'dashboard', version: sync.version, quiet: true, builder: (context, d, remote) => [
         if (d['quote'] != null) Quote(d['quote']),
       ]));
+}
+
+/// Three small things a day, each worth coins, and the week so far. Read from this device, so it works offline.
+class _Quests extends StatelessWidget {
+  const _Quests();
+  @override
+  Widget build(BuildContext context) {
+    final today = todayLocal();
+    final now = DateTime.now();
+    final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+    final week = [for (var i = 0; i < 7; i++) DateFormat('yyyy-MM-dd').format(monday.add(Duration(days: i)))];
+    final user = patientOf(context).user['id'];
+    return Local((store) async {
+      // Check-in ids are fixed per day, so the week is 7 reads instead of decrypting every check-in.
+      final checkins = {for (final d in week) if (await store.get(checkinId(user, d)) != null) d};
+      final active = (await store.all('activity_log')).any((l) => l.data['day'] == today);
+      final ticked = (await store.all('habit_tick')).any((t) => t.data['day'] == today && t.data['done'] == true);
+      return (checkins, active, ticked);
+    }, (context, v) {
+      final (checkins, active, ticked) = v;
+      final quests = [
+        (Icons.sentiment_satisfied_outlined, 'Check in with yourself', 10, checkins.contains(today)),
+        (Icons.air, 'Do one mindful activity', 10, active),
+        (Icons.check_box_outlined, 'Tick off a habit', 5, ticked),
+      ];
+      final done = quests.where((q) => q.$4).length;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _Heading('Daily quests', trailing: StatusBadge('$done of 3 done', kind: done == 3 ? Kind.good : Kind.neutral)),
+        SectionCard(children: [
+          for (final (i, (icon, label, coins, isDone)) in quests.indexed) ...[
+            if (i > 0) const Divider(height: 16),
+            Semantics(
+              label: '$label, $coins coins, ${isDone ? 'done' : 'not done yet'}',
+              excludeSemantics: true,
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: isDone ? Palette.okBg : Palette.brandSoft, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(isDone ? Icons.check : icon, color: Palette.brand, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, decoration: isDone ? TextDecoration.lineThrough : null))),
+                const Icon(Icons.monetization_on_outlined, size: 14, color: Palette.muted),
+                Text(' +$coins', style: const TextStyle(color: Palette.muted, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ],
+        ]),
+        const _Heading('Weekly path', trailing: Text('At your pace', style: TextStyle(color: Palette.muted))),
+        SectionCard(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (final d in week)
+              Semantics(
+                label: '${DateFormat('EEEE').format(DateTime.parse(d))}: ${checkins.contains(d) ? 'checked in' : d == today ? 'today' : 'no check-in'}',
+                excludeSemantics: true,
+                child: Column(children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: checkins.contains(d) ? Palette.brand : Palette.bg,
+                      border: Border.all(color: d == today ? Palette.brand : Palette.line, width: d == today ? 2 : 1),
+                    ),
+                    child: checkins.contains(d) ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(DateFormat('E').format(DateTime.parse(d)).substring(0, 1), style: const TextStyle(fontSize: 12, color: Palette.muted)),
+                ]),
+              ),
+          ]),
+        ]),
+      ]);
+    });
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.title, {this.trailing});
+  final String title;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8, top: 2),
+        child: Row(children: [Expanded(child: H2(title)), ?trailing]),
+      );
 }
 
 class Quote extends StatelessWidget {
@@ -71,10 +193,13 @@ class CheckinForm extends StatefulWidget {
 class _CheckinFormState extends State<CheckinForm> {
   final _today = todayLocal();
   final _note = TextEditingController();
+  final _hours = TextEditingController();
+  String? _hoursFrom; // 'watch' while the hours are what the watch said
+  int _page = 0;
   final _v = <String, int?>{};
   final _answers = <String, int>{};
   final _suppressed = <String>{};
-  bool _loaded = false, _existing = false, _more = false, _tried = false, _risk = false;
+  bool _loaded = false, _existing = false, _tried = false, _risk = false;
   ({String text, Kind kind})? _msg;
 
   String get _id => checkinId(patientOf(context).user['id'], _today);
@@ -95,6 +220,7 @@ class _CheckinFormState extends State<CheckinForm> {
   void dispose() {
     _dispose?.call();
     _note.dispose();
+    _hours.dispose();
     super.dispose();
   }
 
@@ -110,24 +236,56 @@ class _CheckinFormState extends State<CheckinForm> {
         _v[k] = r.data[k];
       }
       _note.text = r.data['note'] ?? '';
+      if (r.data['sleep_hours'] != null) _hours.text = '${r.data['sleep_hours']}';
+      _hoursFrom = r.data['sleep_source'];
       for (final p in r.data['personalised'] ?? []) {
         _answers[p['question_id']] = p['answer'];
       }
     });
   }
 
-  Future<void> _submit() async {
+  bool get _coreDone => _core.every((c) => _v[c.$1] != null);
+
+  Future<void> _next() async {
     setState(() => _tried = true);
-    if (_core.any((c) => _v[c.$1] == null)) {
+    if (!_coreDone) {
       setState(() => _msg = (text: 'Please answer the five core questions. Everything else is optional.', kind: Kind.bad));
       return;
     }
+    setState(() {
+      _page = 1;
+      _msg = null;
+    });
+    // Sleep comes from the watch when one is connected and nothing was typed yet.
+    if (_hours.text.isEmpty && (await integrations(context))['watch'] == true) {
+      final h = await lastNightSleep();
+      if (h != null && mounted && _hours.text.isEmpty) {
+        setState(() {
+          _hours.text = '$h';
+          _hoursFrom = 'watch';
+        });
+      }
+    }
+  }
+
+  double? get _hoursValue => double.tryParse(_hours.text.trim().replaceAll(',', '.'));
+  String? get _hoursError => _hours.text.trim().isEmpty || (_hoursValue != null && _hoursValue! >= 0 && _hoursValue! <= 24) ? null : 'Enter hours between 0 and 24, like 7.5';
+
+  Future<void> _submit() async {
+    setState(() => _tried = true);
+    if (!_coreDone) {
+      setState(() => _msg = (text: 'Please answer the five core questions. Everything else is optional.', kind: Kind.bad));
+      return;
+    }
+    if (_hoursError != null) return;
     final sync = patientOf(context).sync!;
     await sync.write('checkin', _id, {
       'day': _today,
       for (final c in _core) c.$1: _v[c.$1],
       'sleep': _v['sleep'],
       'social': _v['social'],
+      'sleep_hours': _hours.text.trim().isEmpty ? null : _hoursValue,
+      'sleep_source': _hours.text.trim().isEmpty ? null : _hoursFrom ?? 'manual',
       'note': _note.text.trim(),
       'personalised': [for (final a in _answers.entries.take(5)) {'question_id': a.key, 'answer': a.value}],
     });
@@ -157,20 +315,31 @@ class _CheckinFormState extends State<CheckinForm> {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_existing) const Muted('You already checked in today. You can update it.'),
-        for (final (k, l, lo, hi) in _core)
-          ScaleInput(l, value: _v[k], low: lo, high: hi, optional: false, error: _tried && _v[k] == null ? 'Choose a number for ${l.toLowerCase()}' : null, onChanged: (n) => setState(() => _v[k] = n)),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _more = !_more),
-            icon: AnimatedRotation(turns: _more ? 0.5 : 0, duration: motion(context), child: const Icon(Icons.expand_more)),
-            label: Text(_more ? 'Hide optional questions' : 'Add more (optional)'),
-          ),
+        Semantics(
+          label: 'Step ${_page + 1} of 2',
+          excludeSemantics: true,
+          child: Row(children: [
+            Flexible(flex: 3, child: Text('Step ${_page + 1} of 2 · ${_page == 0 ? 'How you feel' : 'Sleep and more'}', style: const TextStyle(color: Palette.brand, fontWeight: FontWeight.w700))),
+            const SizedBox(width: 12),
+            Expanded(flex: 2, child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: (_page + 1) / 2, minHeight: 6, backgroundColor: Palette.brandSoft))),
+          ]),
         ),
-        EaseSize(
-          child: !_more
-              ? const SizedBox(width: double.infinity)
-              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 12),
+        Swap(
+          child: _page == 0
+              ? Column(key: const ValueKey(0), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final (k, l, lo, hi) in _core)
+                    ScaleInput(l, value: _v[k], low: lo, high: hi, optional: false, error: _tried && _v[k] == null ? 'Choose a number for ${l.toLowerCase()}' : null, onChanged: (n) => setState(() => _v[k] = n)),
+                  const SizedBox(height: 8),
+                  FilledButton(onPressed: _next, child: const Text('Next')),
+                ])
+              : Column(key: const ValueKey(1), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  const Muted('Everything on this page is optional.'),
+                  Field('Hours slept last night', _hours,
+                      error: _tried ? _hoursError : null,
+                      hint: _hoursFrom == 'watch' ? 'Filled in from your smartwatch. You can change it.' : 'Type it in, or connect a smartwatch in Settings > Integrations to fill it in.',
+                      keyboard: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setState(() => _hoursFrom = null)),
                   ScaleInput('Sleep quality', value: _v['sleep'], low: 'Poor', high: 'Great', onChanged: (n) => setState(() => _v['sleep'] = n)),
                   ScaleInput('Social contact', value: _v['social'], low: 'None', high: 'Plenty', onChanged: (n) => setState(() => _v['social'] = n)),
                   Field('One line about today (optional)', _note, maxLength: 280),
@@ -186,10 +355,12 @@ class _CheckinFormState extends State<CheckinForm> {
                       ],
                     ];
                   }),
+                  const SizedBox(height: 8),
+                  FilledButton(onPressed: _submit, child: Text(_existing ? 'Update check-in' : 'Save check-in')),
+                  const SizedBox(height: 8),
+                  OutlinedButton(onPressed: () => setState(() => _page = 0), child: const Text('Back')),
                 ]),
         ),
-        const SizedBox(height: 8),
-        FilledButton(onPressed: _submit, child: Text(_existing ? 'Update check-in' : 'Save check-in')),
         const SizedBox(height: 8),
         if (_msg != null) AlertBox(_msg!.text, key: ObjectKey(_msg), kind: _msg!.kind, onClose: () => setState(() => _msg = null)),
         if (_risk) const HelpCard(),

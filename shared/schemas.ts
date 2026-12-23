@@ -14,13 +14,16 @@ export const recordSchemas = {
     mood: scale, energy: scale, stress: scale, anxiety: scale, motivation: scale,
     sleep: scale.nullable().default(null),
     social: scale.nullable().default(null),
+    // Hours slept: typed in, or read from a connected watch.
+    sleep_hours: z.number().min(0).max(24).nullable().default(null),
+    sleep_source: z.enum(['manual', 'watch']).nullable().default(null),
     note: z.string().trim().max(280).default(''),
     personalised: z.array(z.object({ question_id: z.string().uuid(), answer: scale })).max(5).default([]),
   }),
   habit: z.object({ name: z.string().trim().min(1).max(60), archived: z.boolean().default(false) }),
   habit_tick: z.object({ habit_id: z.string().uuid(), day, done: z.boolean() }),
   activity_log: z.object({
-    activity: z.enum(['breathing', 'sounds', 'focus_game', 'thought_record', 'exercise']),
+    activity: z.enum(['breathing', 'sounds', 'focus_game', 'thought_record', 'exercise', 'yoga']),
     day,
     duration_s: z.number().int().min(0).max(86400).default(0),
     exercise_id: z.string().uuid().nullable().default(null),

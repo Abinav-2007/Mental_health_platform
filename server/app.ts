@@ -16,6 +16,7 @@ import { journalRoutes } from './routes/journal.js';
 import { proRoutes, userProRoutes } from './routes/professionals.js';
 import { adminRoutes, dataRequestRoutes, publicRoutes } from './routes/admin.js';
 import { accountRoutes } from './routes/account.js';
+import { rewardRoutes } from './routes/rewards.js';
 
 export interface AppOptions { provider?: Provider | null; webDir?: string; staffDir?: string; loginLimit?: number }
 
@@ -78,6 +79,7 @@ export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   app.use('/api', userProRoutes(pool));
   app.use('/api', wellbeingRoutes(pool, gateway));
   app.use('/api', journalRoutes(pool, gateway));
+  app.use('/api', rewardRoutes(pool));
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
 
   // Both web apps are Flutter. Its engine needs WebAssembly and inline styles; sounds play from data: URLs.

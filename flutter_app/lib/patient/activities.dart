@@ -9,13 +9,14 @@ import '../core/motion.dart';
 import '../core/shared.dart';
 import '../core/theme.dart';
 import '../core/ui.dart';
+import 'reflect.dart';
 import 'sounds.dart';
 import 'sync.dart';
 import 'widgets.dart';
 
-IconData activityIcon(String k) => const {'breathing': Icons.air, 'sounds': Icons.graphic_eq, 'focus_game': Icons.grid_view, 'thought_record': Icons.psychology_outlined}[k] ?? Icons.self_improvement;
+IconData activityIcon(String k) => const {'breathing': Icons.air, 'sounds': Icons.graphic_eq, 'focus_game': Icons.grid_view, 'thought_record': Icons.psychology_outlined, 'yoga': Icons.spa_outlined}[k] ?? Icons.self_improvement;
 
-const _pages = <String, Widget>{'breathing': BreathingPage(), 'sounds': SoundsPage(), 'focus_game': FocusGamePage(), 'thought_record': ThoughtRecordPage()};
+const _pages = <String, Widget>{'breathing': BreathingPage(), 'sounds': SoundsPage(), 'focus_game': FocusGamePage(), 'thought_record': ThoughtRecordPage(), 'yoga': YogaPage()};
 
 /// The daily exercise has no page of its own; it lives on Today.
 void openActivity(BuildContext context, String key, {required VoidCallback onToday}) {

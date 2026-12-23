@@ -34,6 +34,9 @@ async function collect(pool: Pool, userId: string) {
                                  (select coalesce(json_agg(viewed_at), '[]') from share_pack_views v where v.pack_id = sp.id) as views
                             from share_packs sp where user_id = $1`),
     data_requests: await q('select type, note, status, resolution_note, created_at from data_requests where user_id = $1'),
+    aquarium: await q('select state, updated_at from aquarium where user_id = $1'),
+    coin_spends: await q('select item, amount, created_at from coin_spends where user_id = $1 order by id'),
+    books: await q('select book_id, status, pages_read, updated_at from book_progress where user_id = $1'),
     ai_call_log: await q('select purpose, mode, outcome, latency_ms, created_at from ai_calls where user_id = $1 order by id'),
   };
 }

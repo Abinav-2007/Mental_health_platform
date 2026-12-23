@@ -82,5 +82,5 @@ export function chatRules(message: string): string {
 }
 
 const ACT_NAMES: Record<ActivityKey, string> = {
-  breathing: 'paced breathing', sounds: 'calming sounds', focus_game: 'a focus break', thought_record: 'guided discovery', exercise: "today's exercise",
+  breathing: 'paced breathing', sounds: 'calming sounds', focus_game: 'a focus break', thought_record: 'guided discovery', exercise: "today's exercise", yoga: 'yoga and meditation',
 };

@@ -5,6 +5,7 @@ import '../core/account.dart';
 import '../core/remote.dart';
 import '../core/shared.dart';
 import '../core/ui.dart';
+import 'integrations.dart';
 import 'lock.dart';
 import 'platform.dart';
 import 'reminders.dart';
@@ -19,6 +20,7 @@ class SettingsPage extends StatelessWidget {
       Muted('Signed in as ${user['display_name']} (${user['email']}).'),
       Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: () => _signOut(context), icon: const Icon(Icons.logout), label: const Text('Sign out'))),
       const SizedBox(height: 14),
+      LinkTile(title: 'Integrations', subtitle: 'Connect a smartwatch or a heart rate sensor.', icon: Icons.watch_outlined, onTap: () => push(context, const IntegrationsPage())),
       const _Goals(),
       const _Reminder(),
       const PinSettings(),

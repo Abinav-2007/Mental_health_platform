@@ -23,14 +23,21 @@ void main() {
     final s = await startApp(tester, server);
     expect(find.text('Hello, Tess.'), findsOneWidget);
     expect(find.textContaining('Small steps count.'), findsOneWidget);
-    await tapText(tester, 'Save check-in');
+    await tapText(tester, 'Start a check-in');
+    await tapText(tester, 'Next');
     expect(find.text('Choose a number for mood'), findsOneWidget);
     expect(server.data('checkin'), isEmpty);
     await checkIn(tester);
+    await tapText(tester, 'Next');
+    await tester.enterText(field('Hours slept last night'), '7.5');
     await tapText(tester, 'Save check-in');
     expect(find.text('Check-in saved.'), findsOneWidget);
     expect(server.data('checkin').single['mood'], 3);
+    expect(server.data('checkin').single['sleep_hours'], 7.5);
+    expect(server.data('checkin').single['sleep_source'], 'manual');
+    await tapText(tester, 'Back');
     await tester.tap(find.bySemanticsLabel(RegExp('^Mood: 5 of 5')));
+    await tapText(tester, 'Next');
     await tapText(tester, 'Update check-in');
     expect(server.records.keys.where((k) => k == checkinId(s.user['id'], todayLocal())).length, 1);
     expect(server.data('checkin').single['mood'], 5);
@@ -39,8 +46,12 @@ void main() {
   testWidgets('offline: check-in, habit and exercise work and are counted, then sync', (tester) async {
     final s = await startApp(tester, server);
     server.offline = true;
+    await tapText(tester, 'Start a check-in');
     await checkIn(tester);
+    await tapText(tester, 'Next');
     await tapText(tester, 'Save check-in');
+    await tester.pageBack();
+    await settle(tester);
     await tester.enterText(field('New habit'), 'Walk');
     await tapText(tester, 'Add habit');
     await tester.tap(find.widgetWithText(CheckboxListTile, 'Walk'));
@@ -60,8 +71,9 @@ void main() {
   testWidgets('a worrying check-in note shows the help card', (tester) async {
     await startApp(tester, server);
     server.routes['GET /checkin/questions'] = (_) => {'questions': [{'id': '44444444-4444-4444-8444-444444444444', 'topic': 'sleep', 'text': 'How rested do you feel?'}]};
+    await tapText(tester, 'Start a check-in');
     await checkIn(tester);
-    await tapText(tester, 'Add more (optional)');
+    await tapText(tester, 'Next');
     await tester.tap(find.bySemanticsLabel(RegExp('^How rested do you feel.: 2 of 5')));
     await tester.enterText(field('One line about today (optional)'), 'i want to end it all');
     await tapText(tester, 'Save check-in');

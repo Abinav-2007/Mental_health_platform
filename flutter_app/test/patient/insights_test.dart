@@ -193,7 +193,8 @@ void main() {
       await settle(tester);
     }
 
-    await tab('Dashboard');
+    await tab('Me');
+    await tapText(tester, 'Dashboard');
     expect(find.text('A steadier week.'), findsOneWidget);
     expect(find.textContaining('1.5 higher'), findsOneWidget);
     final chart = tester.getRect(find.descendant(of: find.byType(TrendChart), matching: find.byType(CustomPaint)).first);
@@ -211,8 +212,9 @@ void main() {
       server.offline = true;
       await s.saveView('dashboard', dashboard());
     });
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Dashboard')));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Me')));
     await settle(tester);
+    await tapText(tester, 'Dashboard');
     expect(find.text('A steadier week.'), findsOneWidget);
     expect(find.textContaining('Showing the copy last updated'), findsOneWidget);
   });

@@ -62,3 +62,12 @@ class WebReminders implements Reminders {
     if (_supported && web.Notification.permission == 'granted') web.Notification('Mindful', web.NotificationOptions(body: reminderText, tag: 'checkin'));
   }
 }
+
+// --- Health Connect exists only on Android phones.
+enum HealthAccess { available, needsInstall, unavailable }
+
+Future<HealthAccess> healthAccess() async => HealthAccess.unavailable;
+Future<void> installHealthConnect() async {}
+Future<bool> connectHealth({required bool sleep}) async => false;
+Future<double?> lastNightSleep() async => null;
+Future<({int bpm, DateTime at})?> latestHeartRate() async => null;

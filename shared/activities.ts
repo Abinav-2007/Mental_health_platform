@@ -5,6 +5,7 @@ export const ACTIVITIES = {
   focus_game: { title: 'Focus break', blurb: 'A short matching game to give your mind a pause. Not a treatment.' },
   thought_record: { title: 'Guided discovery', blurb: 'A structured worksheet: situation, thought, evidence, alternative view.' },
   exercise: { title: 'Daily exercise', blurb: "Today's short introspection prompt or task." },
+  yoga: { title: 'Yoga & meditation', blurb: 'Guided poses and breathing chosen for your mood and stress.' },
 } as const;
 export type ActivityKey = keyof typeof ACTIVITIES;
 export const ACTIVITY_KEYS = Object.keys(ACTIVITIES) as ActivityKey[];
