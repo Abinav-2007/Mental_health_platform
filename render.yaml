@@ -1,0 +1,21 @@
+# Render Blueprint: the API, the web apps and a Postgres database for the hackathon demo (synthetic data only).
+# The server migrates and seeds the database itself on first start.
+services:
+  - type: web
+    name: mindful-hacksprint
+    runtime: docker
+    plan: free
+    branch: claude/hacksprint-features
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: mindful-db, property: connectionString }
+      - key: SECURE_COOKIES
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AI_MODE
+        value: "off"
+databases:
+  - name: mindful-db
+    plan: free

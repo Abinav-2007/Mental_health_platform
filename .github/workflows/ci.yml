@@ -74,6 +74,15 @@ jobs:
             flutter_app/pubspec.lock
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.4, cache: true }
+      # For phones without a cable: the same app, talking to the hosted demo server (render.yaml).
+      - name: Build the APK for the hosted server
+        run: |
+          flutter build apk --release --dart-define=SERVER=${{ vars.HOSTED_SERVER || 'https://mindful-hacksprint.onrender.com' }}
+          mv build/app/outputs/flutter-apk/app-release.apk ../mindful-hosted.apk
+        working-directory: flutter_app
+        env: { GRADLE_OPTS: "-Dorg.gradle.caching=true" }
+      - uses: actions/upload-artifact@v4
+        with: { name: mindful-hosted-apk, path: mindful-hosted.apk }
       - run: flutter build apk --release
         working-directory: flutter_app
         env: { GRADLE_OPTS: "-Dorg.gradle.caching=true" }

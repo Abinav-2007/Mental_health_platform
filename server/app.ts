@@ -25,7 +25,7 @@ export function createApp(pool: Pool, cfg: Config, opts: AppOptions = {}) {
   const gateway = new AiGateway(pool, cfg, provider);
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', false);
+  app.set('trust proxy', cfg.trustProxy || false);
   const csp = {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'"], imgSrc: ["'self'", 'data:'],
     connectSrc: ["'self'"], workerSrc: ["'self'"], manifestSrc: ["'self'"], objectSrc: ["'none'"], frameAncestors: ["'none'"],

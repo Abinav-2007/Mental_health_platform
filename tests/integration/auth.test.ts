@@ -79,3 +79,18 @@ describe('brute-force protection', () => {
     await p.end();
   });
 });
+
+describe('behind a hosting proxy', () => {
+  it('sets the secure session cookie when the proxy says https', async () => {
+    const { createApp } = await import('../../server/app.js');
+    const { loadConfig } = await import('../../server/config.js');
+    const cfg = (env: Record<string, string>) => loadConfig({ DATABASE_URL: 'x', SESSION_SECRET: 'integration-test-secret-integration-test', SECURE_COOKIES: 'true', ...env } as NodeJS.ProcessEnv);
+    const body = { email: DEMO_ACCOUNTS.user.email, password: DEMO_ACCOUNTS.user.password };
+    const proxied = await request(createApp(pool, cfg({ TRUST_PROXY: '1' }), { provider: null }).app).post('/api/auth/login').set({ 'X-Forwarded-Proto': 'https', 'x-mh-client': '1' }).send(body);
+    expect(proxied.status).toBe(200);
+    expect(String(proxied.headers['set-cookie'])).toMatch(/Secure/);
+    // Without TRUST_PROXY the forwarded header is ignored, so no secure cookie is sent over what looks like http.
+    const direct = await request(createApp(pool, cfg({}), { provider: null }).app).post('/api/auth/login').set({ 'X-Forwarded-Proto': 'https', 'x-mh-client': '1' }).send(body);
+    expect(direct.headers['set-cookie']).toBeUndefined();
+  });
+});

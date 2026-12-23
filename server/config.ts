@@ -13,6 +13,7 @@ export interface Config {
   ollamaModel: string;
   aiTimeoutMs: number;
   secureCookies: boolean;
+  trustProxy: number;
   production: boolean;
 }
 
@@ -35,6 +36,8 @@ export function loadConfig(env = process.env): Config {
     aiTimeoutMs: Number(env.AI_TIMEOUT_MS ?? 10000),
     // The demo is served over plain http://localhost, so secure cookies are opt-in.
     secureCookies: env.SECURE_COOKIES === 'true',
+    // Number of proxies in front of the server (1 on a host like Render), so client IPs and https are read correctly.
+    trustProxy: Number(env.TRUST_PROXY ?? 0),
     production,
   };
 }
