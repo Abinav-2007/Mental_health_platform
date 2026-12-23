@@ -5,7 +5,7 @@ services:
     name: mindful-hacksprint
     runtime: docker
     plan: free
-    branch: claude/hacksprint-features
+    branch: feature/aquarium-yoga-books-and-hosting
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL

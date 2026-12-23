@@ -162,7 +162,7 @@ For a server at another address, build with `--dart-define=SERVER=https://...`.
 `render.yaml` sets up the server and its database on [Render](https://render.com) (free plan, synthetic data only):
 
 1. Sign in to Render with GitHub and choose **New → Blueprint**.
-2. Pick this repository and the `claude/hacksprint-features` branch, then **Apply**. The first build takes about 15 minutes; the server creates its tables and demo accounts itself.
+2. Pick this repository and the `feature/aquarium-yoga-books-and-hosting` branch, then **Apply**. The first build takes about 15 minutes; the server creates its tables and demo accounts itself.
 3. Open `https://mindful-hacksprint.onrender.com/api/health`. If Render gave the service another address, set it as the repository variable `HOSTED_SERVER` (Settings → Secrets and variables → Actions → Variables) and re-run CI.
 4. From the latest CI run, download `mindful-hosted-apk` and install `mindful-hosted.apk` on the phone (allow installs from this source when asked).
 
