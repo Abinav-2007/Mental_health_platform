@@ -33,6 +33,10 @@ def nodes():
     for n in ET.fromstring(d.dump_hierarchy()).iter('node'):
         x1, y1, x2, y2 = map(int, re.findall(r'-?\d+', n.get('bounds')))
         out.append(('\n'.join(filter(None, (n.get('text'), n.get('content-desc'), n.get('hint')))), n.get('class'), (x1, y1, x2, y2), n.get('clickable') == 'true'))
+    # A slow emulator's own apps can freeze and cover ours with a dialog. A freeze of ours must fail the test.
+    if any(re.search("isn't responding", n[0]) and 'Mindful' not in n[0] for n in out):
+        d(text='Wait').click_exists(timeout=2)
+        return []
     return out
 
 
@@ -42,10 +46,6 @@ def find(pattern, timeout=20, scroll=False, clickable=False):
     end = time.time() + timeout
     while time.time() < end:
         seen = nodes()
-        # A slow emulator's own apps can freeze and cover ours with a dialog. A freeze of ours must fail the test.
-        if any(re.search("isn't responding", n[0]) and 'Mindful' not in n[0] for n in seen):
-            d(text='Wait').click_exists(timeout=2)
-            continue
         hits = [n for n in seen if matches(pattern, n[0]) and n[2][3] > n[2][1] and (n[3] or not clickable)]
         if hits:
             return min(hits, key=lambda n: (n[2][2] - n[2][0]) * (n[2][3] - n[2][1]))
@@ -66,7 +66,8 @@ def type_into(index, text):
     end = time.time() + 20
     while len(fields := [n for n in nodes() if n[1] == 'android.widget.EditText']) <= index:
         if time.time() > end:
-            raise SystemExit(f'no text field {index}')
+            d.screenshot(f'{SHOTS}/failure.png')
+            raise SystemExit(f'no text field {index}\non screen: {[(n[0], n[1]) for n in nodes() if n[0]]}')
         time.sleep(0.4)
     x1, y1, x2, y2 = fields[index][2]
     d.click((x1 + x2) // 2, (y1 + y2) // 2)
@@ -120,6 +121,7 @@ step('install and sign in')
 adb('install', '-r', APK)
 adb('reverse', 'tcp:3000', 'tcp:3000')
 adb('logcat', '-c')
+adb('shell', 'settings', 'put', 'secure', 'autofill_service', 'null')  # its popup covers the sign-in fields
 d = u2.connect()
 start()
 find('Email', timeout=60)
