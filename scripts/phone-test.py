@@ -72,7 +72,8 @@ def type_into(index, text):
     x1, y1, x2, y2 = fields[index][2]
     d.click((x1 + x2) // 2, (y1 + y2) // 2)
     time.sleep(0.8)
-    adb('shell', "input text '%s'" % text.replace(' ', '%s'))
+    # Not `adb shell input text`: a slow emulator drops all but the first key.
+    d(className='android.widget.EditText', instance=index).set_text(text)
     time.sleep(0.4)
 
 
